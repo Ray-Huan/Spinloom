@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<meta name="color-scheme" content="light dark">
+<title>Spinloom</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+<main class="stage" aria-busy="true">
+  <header class="spread">
+    <span id="kind" class="row"></span>
+    <div id="styles" class="segments" hidden>
+      <button aria-pressed="true"></button><button aria-pressed="false"></button><button aria-pressed="false"></button>
+    </div>
+    <button class="float square" id="full" data-icon="fit"></button>
+  </header>
+  <div class="screen" tabindex="0">
+    <canvas data-flat></canvas><canvas data-volume hidden></canvas>
+  </div>
+  <footer class="spread">
+    <output id="readout" class="numeric"></output>
+    <div class="float tools">
+      <button class="square" id="play" data-icon="play"></button>
+      <span class="split"></span>
+      <button class="square" id="smaller" data-icon="minus"></button>
+      <output id="zoom">100%</output>
+      <button class="square" id="larger" data-icon="add"></button>
+      <span class="split"></span>
+      <button class="square" id="home" data-icon="reset"></button>
+    </div>
+    <span id="hint"></span>
+  </footer>
+  <p id="problem" role="alert" hidden></p>
+</main>
+<script type="application/json" id="pack">__PACK__</script>
+<script>/* SCRIPT */</script>
+</body>
+</html>

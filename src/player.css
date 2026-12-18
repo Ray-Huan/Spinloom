@@ -1,0 +1,11 @@
+main.stage { width:100vw; height:100vh; height:100dvh; padding:clamp(var(--s2),2vw,var(--s6)) }
+header,footer { min-width:0 }
+#kind,#hint,#readout { min-width:0; color:var(--muted); font-size:var(--md) }
+#kind { font-weight:650; color:var(--text) }
+#readout,#hint { flex:1 }
+#readout { font-family:var(--mono) }
+#hint { text-align:right }
+#problem { max-width:min(450px,90vw); position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); color:var(--warn); padding:var(--s4); border-radius:var(--r2); background:var(--warning); z-index:2 }
+@media (max-width:640px) { #hint { display:none } }
+@media (max-width:420px) { #kind:has(+ #styles:not([hidden])),#readout { display:none } footer.spread { justify-content:center } }
+@media (max-width:305px) { #full, #zoom { display:none } }

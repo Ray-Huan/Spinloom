@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.webp binary
+*.png binary
+*.jpg binary
+docs/index.html linguist-generated=true
+docs/campus.html linguist-generated=true

@@ -1,0 +1,14 @@
+node_modules/
+out/
+*.log
+.venv/
+__pycache__/
+*.pyc
+*.db
+*.db-shm
+*.db-wal
+*.ply
+*.glb
+.env
+.DS_Store
+Thumbs.db

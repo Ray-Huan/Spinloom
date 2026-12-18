@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="用环拍照片或视频做立体展示。浏览器本地生成贴图网格，导出 GLB 或单文件网页。Create a photo spin or a textured GLB from a turntable sequence in your browser.">
+<title>Spinloom · 照片建模</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+<header class="topbar spread">
+  <h1 class="brand row"><span class="mark" data-icon="logo"></span>Spinloom<span class="split"></span><span data-en="Photo to 3D">照片建模</span></h1>
+  <nav class="row">
+    <a class="campus" href="campus.html" target="_blank" rel="noopener" hidden data-en="Campus demo">校园演示</a>
+    <button id="guide" data-tip="拍摄指南|Capture guide"><span data-icon="book"></span><span data-en="Capture guide">拍摄指南</span></button>
+    <button id="language" data-tip="切换到英文|Switch to Chinese">EN</button>
+    <button id="theme" class="square" data-icon="moon" data-tip="切换明暗主题|Switch theme"></button>
+    <span class="split"></span>
+    <button id="export" class="primary" disabled><span data-icon="export"></span><span data-en="Export">导出</span></button>
+  </nav>
+</header>
+<main class="layout">
+  <div class="desk">
+    <div id="stage" class="stage panel">
+      <div class="stageHead spread">
+        <div id="views" class="segments">
+          <button data-view="photos" aria-pressed="true"><span data-icon="spin"></span><span data-en="Spin">照片环视</span></button>
+          <button data-view="model" aria-pressed="false"><span data-icon="box"></span><span data-en="3D model">三维模型</span></button>
+          <button data-view="mask" aria-pressed="false"><span data-icon="mask"></span><span data-en="Mask">轮廓</span></button>
+        </div>
+        <div class="row">
+          <div id="styles" class="segments" hidden>
+            <button aria-pressed="true" data-en="Texture">贴图</button>
+            <button aria-pressed="false" data-en="Clay">素模</button>
+            <button aria-pressed="false" data-en="Wire">线框</button>
+          </div>
+          <button class="square float" id="full" data-icon="fit" data-tip="切换全屏|Toggle fullscreen"></button>
+        </div>
+      </div>
+      <div id="screen" class="screen" tabindex="0" data-tip="方向键旋转，加减键缩放，空格播放|Arrows to rotate, plus or minus to zoom, space to play">
+        <canvas data-flat></canvas><canvas data-volume hidden></canvas>
+      </div>
+      <div class="stageFoot spread">
+        <div class="viewInfo"><output id="angle" class="numeric">0°</output><p id="which"></p></div>
+        <div class="float tools" id="orbitTools">
+          <button id="play" class="square" data-icon="play" data-tip="自动旋转|Auto-rotate"></button>
+          <span class="split"></span>
+          <button id="smaller" class="square" data-icon="minus" data-tip="缩小|Zoom out"></button>
+          <output id="zoom">100%</output>
+          <button id="larger" class="square" data-icon="add" data-tip="放大|Zoom in"></button>
+          <span class="split"></span>
+          <button id="home" class="square" data-icon="reset" data-tip="回到正面|Reset view"></button>
+        </div>
+        <div class="float tools" id="paintTools" hidden>
+          <button id="addMask" class="pen" aria-pressed="true" data-tip="补回主体|Restore foreground"><span data-icon="brush"></span><span data-en="Keep">保留</span></button>
+          <button id="eraseMask" class="pen" aria-pressed="false" data-tip="擦掉背景|Erase background"><span data-icon="eraser"></span><span data-en="Erase">擦除</span></button>
+          <button id="key" class="square pen" data-icon="dropper" aria-pressed="false" data-tip="吸取一处背景色，应用到整组|Pick a background colour for the set"></button>
+          <span class="split"></span>
+          <button id="undo" class="square" data-icon="reset" data-tip="撤销本张上一笔|Undo last stroke"></button>
+          <button id="redo" class="square" data-icon="redo" data-tip="重做本张上一笔|Redo last stroke"></button>
+        </div>
+        <span class="hint" id="hint" data-en="Drag to rotate · Scroll to zoom">拖动旋转 · 滚轮缩放</span>
+      </div>
+      <div class="notice row" id="notice" hidden role="status">
+        <span id="message"></span><button id="dismiss" class="square" data-icon="close" data-tip="关闭提示|Dismiss"></button>
+      </div>
+      <div class="progress" id="progress" hidden>
+        <div class="spread"><span id="activity" role="status"></span><button id="stop" data-en="Cancel">取消</button></div>
+        <progress id="meter" value="0" max="1"></progress>
+      </div>
+    </div>
+    <section class="panel timeline">
+      <div class="spread timelineTop">
+        <div class="row">
+          <h2 data-en="Views">视角序列</h2>
+          <output class="numeric" id="counter">–</output>
+        </div>
+        <div class="row fileTools">
+          <span id="filename" class="muted"></span>
+          <button id="earlier" class="square" data-icon="left" data-tip="将当前图片前移|Move this photo earlier"></button>
+          <button id="later" class="square" data-icon="right" data-tip="将当前图片后移|Move this photo later"></button>
+          <button id="remove" class="square" data-icon="remove" data-tip="从序列移除当前图片|Remove this photo from the sequence"></button>
+          <span class="split"></span>
+          <button id="append" class="square" data-icon="add" data-tip="追加照片|Append photos"></button>
+        </div>
+      </div>
+      <div id="strip" class="strip" tabindex="0" data-tip="点选照片，或拖动调整顺序|Select photos or drag to reorder"></div>
+      <p id="empty" hidden data-en="Import photos to start, or load the sample.">选择一组图片开始，或载入样例。</p>
+    </section>
+  </div>
+
+  <aside class="panel options">
+    <div class="group source">
+      <div class="spread">
+        <h2 data-en="Source">素材</h2>
+        <button class="text" id="sample" data-en="Load sample">载入样例</button>
+      </div>
+      <button id="open" class="drop">
+        <span data-icon="upload"></span>
+        <span><strong data-en="Open photos or video">导入照片或视频</strong>
+          <small data-en="Drop files here or click to browse">拖到这里，或点击选择文件</small></span>
+      </button>
+      <p id="sourceNote" class="muted"></p>
+    </div>
+
+    <div class="group settings" id="setup">
+      <div class="spread">
+        <h2 data-en="Reconstruction">建模设置</h2>
+        <button class="text" id="advanced"><span data-icon="sliders"></span><span data-en="Advanced">高级</span></button>
+      </div>
+      <div class="control spread">
+        <span data-en="Cutout">背景分离</span>
+        <button class="linkEnd" id="editMask"><span id="maskKind"></span><span data-icon="right"></span></button>
+      </div>
+      <div id="turnControls">
+        <div class="control spread">
+          <label for="direction" data-en="Next view">下一视角</label>
+          <select id="direction">
+            <option value="right" data-en="From the right">从右侧看</option>
+            <option value="left" data-en="From the left">从左侧看</option>
+          </select>
+        </div>
+        <label class="control spread" for="tilt"><span data-en="Camera elevation">拍摄俯角</span><output class="numeric" id="tiltOut">12°</output></label>
+        <input type="range" id="tilt" min="-20" max="55" value="12">
+      </div>
+      <p id="calibrated" class="muted" hidden data-en="Using supplied camera matrices">已使用导入的相机标定参数</p>
+      <p class="control" data-en="Mesh detail">网格精度</p>
+      <div class="segments" id="levels">
+        <button data-level="64" aria-pressed="false" data-en="Light">轻量</button>
+        <button data-level="96" aria-pressed="true" data-en="Standard">标准</button>
+        <button data-level="144" aria-pressed="false" data-en="Fine">精细</button>
+      </div>
+    </div>
+    <div class="group settings" id="cutout" hidden>
+      <div class="spread"><h2 data-en="Edit masks">调整轮廓</h2><button class="text" id="done" data-en="Done">完成</button></div>
+      <p class="muted" id="matteTip"></p>
+      <div class="control spread">
+        <button class="text" id="resetKey"><span id="swatch"></span><span data-en="Auto background">自动取色</span></button>
+        <label class="check"><input type="checkbox" id="holes" checked><span data-en="Keep holes">保留镂空</span></label>
+      </div>
+      <label class="control spread" for="threshold"><span data-en="Colour tolerance">背景容差</span><output id="thresholdOut" class="numeric"></output></label>
+      <input type="range" id="threshold" min="3" max="160" value="40">
+      <label class="control spread" for="radius"><span data-en="Brush radius">画笔半径</span><output id="radiusOut"></output></label>
+      <input type="range" id="radius" min="2" max="65" value="14">
+      <div class="control spread">
+        <button class="text" id="clean" data-en="Clear strokes">清除本张笔迹</button>
+        <label class="check"><input type="checkbox" id="difference"><span data-en="Show mismatch">显示偏差</span></label>
+      </div>
+    </div>
+    <section class="group result" id="result">
+      <div class="spread"><h2 data-en="Model">模型</h2><span id="status" role="status" class="muted"></span></div>
+      <div id="metrics" hidden>
+        <div class="row reading">
+          <span><strong id="triangles"></strong><small data-en="Triangles">三角面</small></span>
+          <span><strong id="size"></strong><small data-en="GLB size">文件大小</small></span>
+          <button id="inspect" data-tip="查看轮廓重合度最低的照片|Inspect the least-aligned photo">
+            <strong id="fit"></strong><small data-en="Mask IoU ›">轮廓重合 ›</small>
+          </button>
+        </div>
+      </div>
+      <p id="advice" class="muted" data-en="Use at least four views spaced around one full turn.">至少需要 4 个视角，沿水平方向均匀拍一整圈。</p>
+    </section>
+    <div class="action">
+      <button id="generate" class="primary" disabled><span data-icon="box"></span><span id="generateText" data-en="Build 3D model">生成三维模型</span></button>
+      <span class="private row"><span data-icon="lock"></span><span data-en="Processed locally · No uploads">在浏览器本地处理，不上传图片</span></span>
+    </div>
+  </aside>
+</main>
+
+<input type="file" id="input" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp,video/mp4,video/webm,video/quicktime,.txt" multiple hidden>
+<input type="file" id="calibFile" accept=".txt" hidden>
+<div id="dragLayer" hidden><strong data-en="Drop to open a new sequence">松开以导入新序列</strong></div>
+<dialog id="guideDialog">
+  <a class="campus" href="campus.html" target="_blank" rel="noopener" hidden data-en="Explore a miniature campus rebuilt from renders">查看由渲染图重建的微缩校园</a>
+  <div class="spread"><h2 data-en="How to shoot a ring">怎么拍一圈</h2><button class="square" data-close data-icon="close" data-tip="关闭|Close"></button></div>
+  <svg class="diagram" viewBox="0 0 448 128" aria-hidden="true">
+    <ellipse cx="142" cy="70" rx="105" ry="43" stroke-dasharray="4 5"/>
+    <path d="M108 38 146 24 177 37 140 53ZM108 38v47l32 16V53m0 48 37-17V37" class="accent"/>
+    <path d="M219 41l-10 1 6-8m2 65 10-1-3 8M20 70h68m107 0h69M142 12v11m0 84v16"/>
+    <g class="accent"><circle cx="37" cy="70" r="4"/><circle cx="247" cy="70" r="4"/><circle cx="142" cy="113" r="4"/><circle cx="142" cy="27" r="4"/><circle cx="68" cy="40" r="4"/><circle cx="216" cy="40" r="4"/><circle cx="68" cy="100" r="4"/><circle cx="216" cy="100" r="4"/></g>
+    <path d="M285 101h149M292 96V52h42v44m-21-21h95" stroke-dasharray="4 4"/>
+    <g class="accent"><path d="M292 96V52h42v44ZM313 75l91-24M384 56l-4 19"/><path d="M398 38l26-7 6 22-26 7ZM393 47l6-2 3 10-6 2Z"/></g>
+  </svg>
+  <ol>
+    <li data-en="Keep the camera still. Turn one rigid object on a plain, contrasting background, with soft light and a little room around the edges.">手机固定，转动物体。在纯色、反差大的背景前用柔光拍摄，边缘留出空隙。透明、反光和会动的物体较难处理。</li>
+    <li data-en="Take 12–36 equally spaced views, or film one steady rotation. Keep the same height, zoom and distance. Do not repeat the first view at the end.">等角度拍 12–36 张，或录一段匀速转一圈的视频。保持高度、距离和焦距不变，最后一张不要重复第一张。</li>
+    <li data-en="Files are sorted by name. Check their order, set the elevation and direction, then inspect each silhouette. The blue area will be removed.">按文件名中的数字排序，检查方向、俯角和轮廓。蓝色部分会被去掉，可在「轮廓」里逐张修改。</li>
+  </ol>
+  <p class="muted" data-en="Photo spin plays the actual views. The 3D mesh is the intersection of their silhouettes. Hidden dents, the underside and fine relief can be wrong. Mask IoU measures silhouette overlap. It cannot establish dimensional accuracy.">照片环视展示实际拍摄的视角。三维模型由多张轮廓相交得到，凹槽、底面和细纹可能失真。重合度衡量投影与输入轮廓的交并比，不能代表真实尺寸精度。</p>
+  <button class="primary wide" data-close data-en="Got it">知道了</button>
+</dialog>
+
+<dialog id="advancedDialog">
+  <div class="spread"><h2 data-en="Advanced settings">高级设置</h2><button class="square" data-close data-icon="close" data-tip="关闭|Close"></button></div>
+  <div class="spread control">
+    <label for="calibrate" data-en="Calibrated cameras">相机标定</label>
+    <div class="row"><button id="calibrate" class="outline" data-en="Open _par.txt">导入 _par.txt</button><button id="forget" class="text" hidden data-en="Clear">移除</button></div>
+  </div>
+  <p class="muted" id="calibNote"></p>
+  <div id="manual">
+    <label class="spread control" for="fov"><span data-en="Long-edge field of view">长边视场角</span><output id="fovOut"></output></label>
+    <input type="range" id="fov" min="0" max="85" value="0">
+    <p class="muted" data-en="Zero uses parallel projection. For a close camera, set the angle of view for the longer image dimension.">设为 0 使用正交投影。近距离拍摄可填相机在画面长边方向的视场角。</p>
+    <label class="check control"><input type="checkbox" id="align"><span data-en="Centre each cutout separately">逐张按轮廓中心对齐</span></label>
+    <p class="muted" data-en="For slight framing drift. Can distort asymmetric objects on a fixed turntable.">适合拍摄位置略有偏移的情况。固定机位拍不对称物体时建议关闭。</p>
+  </div>
+  <label class="check control"><input type="checkbox" id="slack"><span data-en="Relax the most restrictive view at each point">允许每个位置有一个视角略微偏移</span></label>
+  <label class="spread control" for="padding"><span data-en="Expand silhouette">扩张轮廓</span><output id="paddingOut"></output></label>
+  <input type="range" id="padding" min="-15" max="30" value="1">
+  <label class="spread control" for="smoothing"><span data-en="Smoothing passes">平滑次数</span><output id="smoothingOut"></output></label>
+  <input type="range" id="smoothing" min="0" max="9" value="3">
+  <p role="alert" class="dialogError" hidden></p>
+  <button class="primary wide" data-close data-en="Done">完成</button>
+</dialog>
+
+<dialog id="exportDialog">
+  <div class="spread"><h2 data-en="Export">导出作品</h2><button class="square" data-close data-icon="close" data-tip="关闭|Close"></button></div>
+  <button class="choice" id="saveGlb">
+    <span data-icon="box"></span><span><strong data-en="Textured model · GLB">贴图模型 · GLB</strong><small data-en="For Blender, Three.js or a glTF viewer">可在 Blender、Three.js 等工具中使用</small></span><span id="exportSize"></span>
+  </button>
+  <button class="choice" id="saveViewer">
+    <span data-icon="code"></span><span><strong data-en="3D viewer · HTML">三维展示页 · HTML</strong><small data-en="One offline file with the mesh and texture">单个网页，内含模型和贴图，离线可旋转</small></span>
+  </button>
+  <button class="choice" id="savePhotos">
+    <span data-icon="spin"></span><span><strong data-en="Photo spin · HTML">照片环视页 · HTML</strong><small data-en="Includes every resized photo with its visible background">包含每张缩放后的照片和原画面背景</small></span>
+  </button>
+  <label class="check control"><input id="autoExport" type="checkbox"><span data-en="Auto-rotate when the page opens">网页打开后自动旋转</span></label>
+  <p class="muted" data-en="GLB and 3D pages include masked picture regions in their texture. Check sensitive details before sharing. The original file names and EXIF are not exported.">GLB 和三维展示页的贴图包含抠出的图像区域。分享前请检查敏感细节。原文件名和 EXIF 信息不会写入导出文件。</p>
+  <p role="alert" class="dialogError" hidden></p>
+</dialog>
+
+<dialog id="videoDialog">
+  <div class="spread"><h2 data-en="Select one full turn">截取完整一圈</h2><button class="square" data-close data-icon="close" data-tip="关闭|Close"></button></div>
+  <video id="clip" playsinline muted controls preload="auto"></video>
+  <div class="spread control">
+    <button id="in" class="outline" data-en="Start here">设为起点</button>
+    <output id="times" class="numeric"></output>
+    <button id="out" class="outline" data-en="End here">设为终点</button>
+  </div>
+  <div class="spread control">
+    <label for="samples" data-en="Evenly spaced frames">等间隔取帧</label>
+    <select id="samples"><option>12</option><option selected>24</option><option>36</option><option>48</option><option>60</option></select>
+  </div>
+  <p class="muted" data-en="Play or scrub to set the boundaries. The end frame is excluded. Keep a steady speed.">拖动播放进度设置起止位置。请选取匀速旋转的一圈，取帧不含终点。</p>
+  <p role="alert" class="dialogError" hidden></p>
+  <button id="extract" class="primary wide" data-en="Import frames">导入选中段</button>
+</dialog>
+<noscript>请启用 JavaScript 以在本地处理图片。 JavaScript is required to process images locally.</noscript>
+<script>/* SCRIPT */</script>
+</body>
+</html>

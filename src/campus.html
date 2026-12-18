@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Spinloom · 三维场景</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+  <main id="app">
+    <header class="spread">
+      <div class="heading row">
+        <div class="brand row"><span class="mark" data-icon="logo"></span><span>Spinloom</span></div>
+        <span class="split"></span><h1 id="title"></h1>
+      </div>
+      <div class="headtools row">
+        <button id="download" hidden aria-label="下载场景网格 GLB" data-en-aria="Download mesh as GLB"><span data-icon="export"></span><span>GLB</span></button>
+        <button id="about"><span data-icon="book"></span><span data-en="Sources">数据说明</span></button>
+        <button id="theme" class="square" data-icon="moon" aria-label="切换主题" data-en-aria="Change theme"></button>
+        <button id="full" class="square" data-icon="fit" aria-label="全屏" data-en-aria="Fullscreen"></button>
+      </div>
+    </header>
+    <div class="space">
+      <div id="world"></div>
+      <div id="labels"></div>
+      <div class="topLeft row">
+        <div class="segments" id="render">
+          <button aria-pressed="true" data-look="texture" data-en="Texture">贴图</button>
+          <button aria-pressed="false" data-look="clay" data-en="Clay">素模</button>
+          <button aria-pressed="false" data-look="points" data-en="Points">点云</button>
+        </div>
+        <button class="float" id="layer" aria-expanded="false" aria-controls="layers"><span data-icon="sliders"></span><span data-en="Layers">图层</span></button>
+      </div>
+      <section id="layers" class="float" hidden>
+        <label><input type="checkbox" id="context" checked><span data-en="Map context">地图环境</span></label>
+        <label><input type="checkbox" id="estimates" checked><span data-en="Estimated surfaces">估算补面</span></label>
+        <label><input type="checkbox" id="names" checked><span data-en="Labels">建筑名称</span></label>
+        <label><input type="checkbox" id="cameras"><span data-en="Camera positions">拍摄机位</span></label>
+        <label><input type="checkbox" id="showSingle"><span data-en="Isolate selection">只看选中建筑</span></label>
+      </section>
+      <div class="rightTools">
+        <button class="compass float" id="north" aria-label="俯视" data-en-aria="Plan view">
+          <span id="needle"><b>N</b><svg viewBox="0 0 24 26" aria-hidden="true"><path d="M12 1 21 24 12 19 3 24Z"/></svg></span>
+        </button>
+        <div class="column float">
+          <button class="square" id="plus" data-icon="add" aria-label="拉近" data-en-aria="Zoom in"></button>
+          <button class="square" id="minus" data-icon="minus" aria-label="拉远" data-en-aria="Zoom out"></button>
+          <button class="square" id="reset" data-icon="reset" aria-label="复位" data-en-aria="Reset view"></button>
+        </div>
+        <button class="square float" id="rotate" data-icon="play" aria-pressed="false" aria-label="自动旋转" data-en-aria="Auto-rotate"></button>
+      </div>
+      <div class="info float" id="photoPanel" hidden>
+        <div class="spread"><strong id="shotTitle"></strong><button class="square" data-icon="close" id="hidePhoto" aria-label="收起" data-en-aria="Hide photo"></button></div>
+        <button class="realPhoto" id="locate" aria-label="按照片角度查看模型" data-en-aria="Match this viewpoint"><img id="shot" alt=""></button>
+        <div class="spread">
+          <button class="square" data-icon="left" id="prevPhoto" aria-label="上一张" data-en-aria="Previous picture"></button>
+          <button id="match" data-en="Match view">对照机位</button>
+          <button class="square" data-icon="right" id="nextPhoto" aria-label="下一张" data-en-aria="Next picture"></button>
+        </div>
+      </div>
+      <div class="walkPad float" id="walkPad" hidden>
+        <button class="square" data-step="KeyW" data-icon="up" aria-label="前进" data-en-aria="Forward"></button>
+        <button class="square" data-step="KeyA" data-icon="left" aria-label="向左走" data-en-aria="Move left"></button>
+        <button class="square" data-step="KeyS" data-icon="down" aria-label="后退" data-en-aria="Back"></button>
+        <button class="square" data-step="KeyD" data-icon="right" aria-label="向右走" data-en-aria="Move right"></button>
+      </div>
+      <div class="sceneNav">
+        <button id="walk" class="float" hidden aria-label="地面漫游" data-en-aria="Walk" aria-pressed="false"><span data-icon="walk"></span><span id="walkText" data-en="Walk">漫游</span></button>
+        <nav class="float row" id="places"></nav>
+        <button id="photos" class="float" hidden><span data-icon="photo"></span><span data-en="Compare">实拍对照</span></button>
+      </div>
+      <div id="loading" role="status" data-en="Opening the scene…">正在打开场景…</div>
+      <div id="estimateNote" hidden data-en="Estimated surfaces visible">已显示估算补面</div>
+    </div>
+    <footer class="spread">
+      <span class="row" id="stats"></span>
+      <span id="orbitHint" class="hint" data-en="Drag to orbit · Right drag to pan · Scroll to zoom">拖动旋转 · 右键平移 · 滚轮缩放</span>
+      <span id="credit"></span>
+    </footer>
+  </main>
+  <dialog id="details">
+    <div class="spread"><h2 data-en="About the scene">场景是怎样重建的</h2><button id="close" class="square" data-icon="close" aria-label="关闭" data-en-aria="Close"></button></div>
+    <div id="notes"></div>
+    <div id="sources"></div>
+  </dialog>
+  <noscript>请启用 JavaScript。 JavaScript is required to display this scene.</noscript>
+  <script type="application/json" id="payload">__SCENE__</script>
+  <script>/* SCRIPT */</script>
+</body>
+</html>

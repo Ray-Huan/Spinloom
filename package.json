@@ -1,0 +1,21 @@
+{
+  "name": "spinloom",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Build offline photo spins, textured GLBs and interactive campus scenes from multiple views.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test",
+    "check": "npm run build && npm test"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "three": "0.187.0"
+  }
+}
