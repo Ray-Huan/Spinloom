@@ -1,6 +1,7 @@
 import { build } from 'esbuild'
 import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import { serialize } from '../src/core/tour.mjs'
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)))
 const read = path => readFile(path, 'utf8')
@@ -8,7 +9,7 @@ async function bundle(entry, define = {}) {
   const result = await build({
     entryPoints: ['src/' + entry], write: false, bundle: true, format:'iife', minify:true,
     // Escape line breaks in bundled GLSL without changing the shader source.
-    supported:entry==='campus.mjs' ? {'template-literal':false} : {},
+    supported:['campus.mjs','tour.mjs'].includes(entry) ? {'template-literal':false} : {},
     charset:'utf8', legalComments:'none', target:['chrome99','firefox105','safari16.4'], define
   })
   return result.outputFiles[0].text.trim()
@@ -43,3 +44,25 @@ const license = await read('node_modules/three/LICENSE')
 const scene = (await html('campus')).replace('<head>', () => '<head>\n<!--\n' + license + '\n-->')
 await writeFile('out/scene.html', scene)
 console.log('Scene template ' + Buffer.byteLength(scene) + ' bytes')
+
+// Embed only these three original renders. Do not enumerate user folders.
+const gallery = {
+  example:true, lang:'zh', title:'潮汐展馆', en:'Tide Gallery',
+  stops:[
+    {id:1, image:'pool', title:'水庭', en:'Court', view:{yaw:0,pitch:.041,fov:64},
+      links:[{target:2,yaw:-.49,pitch:-.07},{target:3,yaw:.63,pitch:-.08}]},
+    {id:2, image:'window', title:'圆窗', en:'Oculus', view:{yaw:0,pitch:.191,fov:67},
+      links:[{target:1,yaw:2.47,pitch:-.09},{target:3,yaw:1.59,pitch:-.08}]},
+    {id:3, image:'deck', title:'露台', en:'Terrace', view:{yaw:0,pitch:.046,fov:62},
+      links:[{target:1,yaw:-3.03,pitch:-.08},{target:2,yaw:-2.17,pitch:-.08}]}
+  ]
+}
+for (const stop of gallery.stops) {
+  const bytes = await readFile('fixtures/tour/' + stop.image + '.jpg')
+  stop.image = 'data:image/jpeg;base64,' + bytes.toString('base64')
+}
+const tour = (await html('tour'))
+  .replace('<head>', () => '<head>\n<!--\n' + license + '\n-->')
+  .replace('/* PANORAMAS */', () => serialize(gallery))
+await writeFile('docs/tour.html', tour)
+console.log('Panorama editor ' + Buffer.byteLength(tour) + ' bytes')

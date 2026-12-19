@@ -4,3 +4,4 @@
 *.jpg binary
 docs/index.html linguist-generated=true
 docs/campus.html linguist-generated=true
+docs/tour.html linguist-generated=true

@@ -2,13 +2,19 @@
 
 Turn an object on a desk into a draggable photo spin, or walk through a campus reconstructed from overlapping images. Save a textured GLB for editing or a self-contained HTML file for sharing.
 
-[Explore the campus](https://ray-huan.github.io/Spinloom/campus.html?lang=en) · [Open the studio](https://ray-huan.github.io/Spinloom/?lang=en) · [Offline downloads](https://github.com/Ray-Huan/Spinloom/releases/latest) · [中文](README.md)
+[Create a tour](https://ray-huan.github.io/Spinloom/tour.html?lang=en) · [Explore the campus](https://ray-huan.github.io/Spinloom/campus.html?lang=en) · [Open the studio](https://ray-huan.github.io/Spinloom/?lang=en) · [Offline downloads](https://github.com/Ray-Huan/Spinloom/releases/latest) · [中文](README.md)
 
 [![The library and observatory reconstructed from rendered images](docs/campus.png)](https://ray-huan.github.io/Spinloom/campus.html?lang=en)
 
 Choose **Walk** to start outside the library. Drag to look around, move with WASD or the on-screen controls and press Escape to return. Select a building and click a reference image under **Compare** to revisit the camera position. The GLB button saves both textured meshes without the map.
 
 The campus is fictional. COLMAP reconstructed each building from 68 original Blender renders. The two meshes contain 69,748 triangles in total. Paths, lamps and trees are a separate illustrative layer. A separate local trial used 228 real images of Gerrard Hall and South Building from the [COLMAP datasets](https://colmap.github.io/datasets.html). Those images and their meshes are excluded from this distribution.
+
+## Connect rooms with hotspots
+
+Open [Tide Gallery](https://ray-huan.github.io/Spinloom/tour.html?lang=en) and follow the circles to explore a fictional building rendered with [Blender](scripts/render_gallery.py).
+
+Import stitched 2:1 panoramas up to 8192 × 4096. Center a doorway, choose a destination and add a hotspot. Add a link back from the other room for a round trip. Export a single HTML file for offline viewing or import it again to keep editing. Images stay in your browser. Check the pictures and titles for personal details before sharing.
 
 ## Photograph an object
 

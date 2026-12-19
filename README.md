@@ -2,7 +2,7 @@
 
 用一圈照片做能旋转的商品展示，用多角度建筑照片做能走进去的校园。作品可以导出为单个 HTML 文件，下载后断网也能打开。
 
-[逛微缩校园](https://ray-huan.github.io/Spinloom/campus.html) · [打开照片工作台](https://ray-huan.github.io/Spinloom/) · [下载离线版](https://github.com/Ray-Huan/Spinloom/releases/latest) · [English](README.en.md)
+[制作全景漫游](https://ray-huan.github.io/Spinloom/tour.html) · [逛微缩校园](https://ray-huan.github.io/Spinloom/campus.html) · [打开照片工作台](https://ray-huan.github.io/Spinloom/) · [下载离线版](https://github.com/Ray-Huan/Spinloom/releases/latest) · [English](README.en.md)
 
 [![微缩校园中的钟楼图书馆和天文台，点击打开交互场景](docs/campus.png)](https://ray-huan.github.io/Spinloom/campus.html)
 
@@ -14,9 +14,16 @@
 
 | 你手里的素材 | 从哪里开始 | 可以得到什么 |
 | --- | --- | --- |
+| 已拼接的 2∶1 球面全景图 | [全景编辑器](https://ray-huan.github.io/Spinloom/tour.html) | 带跳转热点的离线漫游页 |
 | 2 至 72 张有序照片 | 浏览器工作台 | 可拖动或自动播放的照片环视页 |
 | 4 至 72 张等角度环拍照片，或一段完整旋转视频 | 浏览器工作台 | 贴图网格、GLB、离线三维展示页 |
 | 走动拍摄的楼体照片，画面之间有重叠 | [本地实景重建](scene/README.md) | 机位、点云、贴图网格和可组合的三维场景 |
+
+## 把几个房间连成一次漫游
+
+打开[潮汐展馆](https://ray-huan.github.io/Spinloom/tour.html)，点击圆形热点切换位置。这个虚构展馆由 [Blender 脚本](scripts/render_gallery.py) 生成。
+
+导入自己的球面全景图（最大 8192 × 4096），将画面中心对准门口，选择目的地并添加热点。要从另一侧返回，请在目的地添加反向热点。导出单个 HTML 文件即可离线浏览，也可以重新导入继续编辑。图片在浏览器本地处理，分享前请检查画面和标题里是否包含隐私信息。
 
 ## 给手边的小物件做个三维网页
 

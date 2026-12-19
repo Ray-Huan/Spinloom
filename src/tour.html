@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Spinloom · 全景漫游</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+<main id="desk">
+  <section id="space" aria-label="全景漫游">
+    <canvas id="sphere" tabindex="0" aria-label="拖动环顾，滚轮缩放"></canvas>
+    <div class="shadow"></div>
+    <div id="targets"></div>
+    <header>
+      <div class="identity row"><span data-icon="logo"></span>Spinloom<i></i><span id="title"></span></div>
+      <div class="row actions">
+        <button class="square" data-label="操作说明|How to use" id="help">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6q-1.5.9-1.5 2M12 17h.01"/></svg>
+        </button>
+        <button class="square" id="language">EN</button>
+        <button id="edit" class="soft" data-label="编辑漫游|Edit tour"><span data-icon="brush"></span><span data-en="Edit tour">编辑漫游</span></button>
+        <button class="bright" id="import" data-label="导入全景|Import panoramas"><span data-icon="add"></span><span data-en="Import">导入全景</span></button>
+      </div>
+    </header>
+    <div id="reticle" hidden><span data-en="Position the link here">跳转点将放在这里</span></div>
+    <div id="loading" role="status" data-en="Opening view…">正在加载全景…</div>
+    <div id="blank" hidden>
+      <span data-icon="spin"></span>
+      <h2 data-en="Drop a 360° panorama here">把 360° 全景图拖到这里</h2>
+      <p data-en="2 × 1 JPEG, PNG or WebP">支持宽高比为 2∶1 的 JPEG、PNG 或 WebP</p>
+      <button class="bright" id="open" data-en="Choose files">选择文件</button>
+    </div>
+    <footer>
+      <div class="current">
+        <div class="row"><span id="number"></span><span id="sample" data-en="Sample">样例</span></div>
+        <h1 id="name"></h1>
+      </div>
+      <nav id="places" aria-label="切换地点"></nav>
+      <div id="tools" class="row">
+        <button class="square" id="prev" data-icon="left" data-label="上一站|Previous stop"></button>
+        <button class="square" id="next" data-icon="right" data-label="下一站|Next stop"></button>
+        <i></i>
+        <button class="square" id="minus" data-icon="minus" data-label="拉远|Zoom out"></button>
+        <button class="square" id="plus" data-icon="add" data-label="拉近|Zoom in"></button>
+        <button class="square" id="home" data-icon="reset" data-label="回到初始视角|Reset view"></button>
+        <button class="square" id="auto" data-icon="spin" aria-pressed="false" data-label="自动环视|Auto rotate"></button>
+        <button class="square" id="picture" data-icon="photo" data-label="保存画面|Save picture"></button>
+        <button class="square" id="full" data-icon="fit" data-label="全屏|Full screen"></button>
+      </div>
+    </footer>
+    <div id="toast" role="status" hidden></div>
+  </section>
+  <aside id="panel" hidden>
+    <div class="spread panel-head">
+      <h2 data-en="Edit tour">编辑漫游</h2>
+      <div class="row">
+        <button class="square" id="undo" disabled data-label="撤销上次编辑|Undo last change">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10V4m0 6h6m-6 0a8 8 0 1 1 1 7"/></svg>
+        </button>
+        <button class="square" id="close" data-label="返回预览|Back to preview" data-icon="close"></button>
+      </div>
+    </div>
+    <div class="sheet">
+      <label><span data-en="Tour title">漫游标题</span><input id="tourName" maxlength="80" autocomplete="off"></label>
+      <div class="spread section-title">
+        <h3 data-en="Stops">地点</h3>
+        <button id="add" class="link" data-label="导入全景或作品|Import pictures or a tour"><span data-icon="add"></span><span data-en="Import">导入</span></button>
+      </div>
+      <div id="list"></div>
+      <p id="sampleNotice" data-en="Your first import replaces the sample. You can undo this.">首次导入会替换样例，可以撤销。</p>
+      <section id="selection">
+        <label><span data-en="Current stop">当前地点</span><input id="stopName" maxlength="48" autocomplete="off"></label>
+        <div class="row lineup">
+          <button id="earlier" class="square" data-icon="up" data-label="上移|Move up"></button>
+          <button id="later" class="square" data-icon="down" data-label="下移|Move down"></button>
+          <button id="remember" data-en="Set starting view">设为初始视角</button>
+          <button id="remove" class="square" data-icon="remove" data-label="移除地点|Remove stop"></button>
+        </div>
+        <h3 data-en="Links from this stop">从这里前往</h3>
+        <p id="solo" data-en="Add a second stop to place a link.">导入第二个地点即可设置跳转点。</p>
+        <div id="links"></div>
+        <div id="addLink">
+          <label><span data-en="Destination">目标地点</span><select id="destination"></select></label>
+          <button id="place" data-en="Add at crosshair">放到画面中心</button>
+          <p data-en="Drag the view to aim. Placing the same link again moves it.">拖动画面对准目标。再次放置同一地点可以移动跳转点。</p>
+        </div>
+      </section>
+    </div>
+    <div class="panel-foot">
+      <button class="bright" id="export"><span data-icon="export"></span><span data-en="Export offline page">导出离线网页</span></button>
+      <p data-en="The first stop opens first. Reimport the HTML to edit it.">从第一站开始播放。导出的 HTML 可以重新导入编辑。</p>
+    </div>
+  </aside>
+  <div id="drop" hidden data-en="Drop files to import">松开以导入</div>
+  <div id="problem" role="alert" hidden><p></p><button class="bright" id="retry" data-en="Retry">重试</button></div>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <div class="spread">
+      <h2 id="guideTitle" data-en="Explore a panorama">浏览全景</h2>
+      <button id="dismiss" class="square" data-icon="close" data-label="关闭|Close"></button>
+    </div>
+    <p data-en="Drag or use the arrow keys to look around. Pinch, scroll or press + and − to zoom. Home resets the view. Select a link or use the strip to visit another stop.">拖动或用方向键环顾，滚轮、双指或加减键缩放。按 Home 复位。点画面中的跳转点或底部地点名即可前往。</p>
+    <div id="authorHelp">
+      <h3 data-en="Make your own tour">制作自己的漫游</h3>
+      <p data-en="Use 2 × 1 equirectangular panoramas such as 4096 × 2048 JPEGs. The editor also accepts PNG and WebP up to 8192 × 4096. It needs a full 360° sphere.">导入 2∶1 的等距柱状全景图，例如 4096 × 2048 的 JPEG。也支持 PNG 和 WebP，最大 8192 × 4096。画面需覆盖完整球面。</p>
+      <p data-en="Choose Edit tour, turn to the desired angle and set the starting view. Pick another stop, aim the crosshair and add a link. For a return link, repeat this at the other stop.">在编辑面板里给各站命名，转到满意的角度，点「设为初始视角」。选择目标地点，对准后放置跳转点。要从另一站返回，在那一站再设置一个跳转点。</p>
+      <h3 data-en="Save and share">保存与分享</h3>
+      <p data-en="Edits live in this tab until you export. The file includes the visible images, names, saved views and links. Imported photos are re-encoded locally without their original names or metadata. Check visible details before sharing.">关闭页面前记得导出。网页包含当前作品的画面、名称、视角和跳转点。导入照片时会在本机重编码，不保留原文件名和原始元数据。分享前请检查画面里的可识别信息。</p>
+    </div>
+  </dialog>
+  <input id="files" type="file" accept="image/jpeg,image/png,image/webp,.html" multiple hidden>
+  <noscript>请在支持 WebGL 2 的浏览器中开启 JavaScript。 Please enable JavaScript and WebGL 2.</noscript>
+</main>
+<script type="application/json" id="tour-data">/* PANORAMAS */</script>
+<script>/* SCRIPT */</script>
+</body>
+</html>

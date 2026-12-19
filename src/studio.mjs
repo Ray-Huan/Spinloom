@@ -524,9 +524,10 @@ for (const k of ['tilt','fov','smoothing','padding','align','slack']) $(k).oninp
 }
 $('direction').onchange = () => { settings.reverse = $('direction').value === 'left'; invalidate() }
 function sceneLinks() {
-  for (const link of all('a.campus')) {
+  for (const link of all('a.campus,a.tour')) {
     link.hidden = !/^https?:$/.test(location.protocol)
-    link.href = tr('campus.html','campus.html?lang=en')
+    const page = link.classList.contains('tour') ? 'tour.html' : 'campus.html'
+    link.href = tr(page,page+'?lang=en')
   }
 }
 $('language').onclick = () => {
