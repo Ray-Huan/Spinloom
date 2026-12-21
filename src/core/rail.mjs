@@ -73,26 +73,29 @@ export function pan(view, dx, dy, height) {
   return {...view, target}
 }
 
-export function aim(view, up, point) {
+export function aim(view, up, point, orthographic = false) {
   const target = fromSource(point, up)
+  if (target.some(x => Math.abs(x)>10)) return view
+  if (orthographic) return {...view,target}
   const delta = camera(view).eye.map((x,i) => x-target[i])
   const d = Math.hypot(...delta)
-  if (d < .015 || d > 32 || target.some(x => Math.abs(x)>10)) return view
+  if (d < .015 || d > 32) return view
   return {...view, target, d, az:Math.atan2(delta[0],delta[2]), el:limit(Math.asin(delta[1]/d),-1.555,1.555)}
 }
 
-export function pick(positions, alpha, {eye,right,above,back,lens}, x, y, height) {
+export function pick(positions, alpha, {eye,right,above,back,lens,plane=0}, x, y, height) {
   const focal = lens*height
   let best = -1, nearest = Infinity
   for (let i = 0; i < positions.length; i+=3) {
     if (alpha[i/3] < 40) continue
     const dx = positions[i]-eye[0], dy = positions[i+1]-eye[1], dz = positions[i+2]-eye[2]
     const depth = -(dx*back[0]+dy*back[1]+dz*back[2])
-    if (depth < .005) continue
-    const sx = (dx*right[0]+dy*right[1]+dz*right[2])*focal/depth-x
-    const sy = (dx*above[0]+dy*above[1]+dz*above[2])*focal/depth-y
+    if (!plane && depth < .005) continue
+    const divisor = plane || depth
+    const sx = (dx*right[0]+dy*right[1]+dz*right[2])*focal/divisor-x
+    const sy = (dx*above[0]+dy*above[1]+dz*above[2])*focal/divisor-y
     const pixels = sx*sx+sy*sy
-    const score = depth * (1 + .002*pixels)
+    const score = depth + (plane || depth)*.002*pixels
     if (pixels <= 64 && score < nearest) {
       best = i
       nearest = score

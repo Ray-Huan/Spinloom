@@ -1,5 +1,5 @@
-import { modelParts } from './core/glb.mjs'
-import { surfaceSplats } from './core/surface-splats.mjs'
+import { sampleModel } from './photo-surface.mjs'
+import { openRefinement } from './refine.mjs'
 import { orbit } from './core/rail.mjs'
 import { cinemaPage } from './core/cinema.mjs'
 import { defaults } from './core/model.mjs'
@@ -158,7 +158,11 @@ function update() {
     : tr('模型由轮廓重建。先检查背景分离和拍摄角度。','Check cutouts and elevation before intersecting silhouettes.')
   Array.from($('strip').children).forEach((b,i) => b.toggleAttribute('data-bad', !!summary &&
     (summary.quality[i].iou < 0.72 || summary.clipped[i])))
-  $('saveGlb').disabled = $('saveViewer').disabled = $('saveCinema').disabled = !ready
+  $('saveGlb').disabled = $('saveViewer').disabled = $('saveCinema').disabled = $('fitChoice').disabled = !ready
+  $('refine').hidden = !ready
+  $('refine').disabled = !!busy
+  $('generate').classList.toggle('primary',!ready)
+  $('generate').classList.toggle('outline',ready)
   $('savePhotos').disabled = frames.length < 2
   $('turnControls').hidden = $('manual').hidden = !!settings.calibration
   $('calibrated').hidden = $('forget').hidden = !settings.calibration
@@ -480,22 +484,14 @@ window.addEventListener('drop', e => {
   if (e.dataTransfer.files.length && !document.querySelector('dialog[open]')) void accept([...e.dataTransfer.files],false)
 })
 
-async function makeCinema() {
-  const parts = modelParts(result.glb)
-  const bitmap = await createImageBitmap(parts.image)
-  const {width,height} = bitmap
-  const ctx = new OffscreenCanvas(width,height).getContext('2d')
-  ctx.drawImage(bitmap,0,0)
-  bitmap.close()
-  const pixels = ctx.getImageData(0,0,width,height).data
-  const count = Math.max(96000,Math.min(240000,result.summary.faces*6))
-  const base = surfaceSplats(parts,pixels,width,height,count)
+function orbitPage(scene) {
+  const projection = !settings.fov && !settings.calibration ? 'orthographic' : 'perspective'
   const project = {
     title:'环拍作品', en:'Photo orbit', duration:10, loop:true,
     keys:orbit({az:view.yaw,el:view.pitch,d:3.25,fov:43,target:[0,0,0]}),
-    look:{up:'y',sky:1,tide:-1,ev:0,radius:1,points:false,aperture:0}
+    look:{projection,up:'y',sky:1,tide:-1,ev:0,radius:1,points:false,aperture:0}
   }
-  return cinemaPage(SPLAT_TEMPLATE,{base,kind:'surface'},{project,lang:tr('zh','en')})
+  return cinemaPage(SPLAT_TEMPLATE,scene,{project,lang:tr('zh','en')})
 }
 
 async function exportPage(kind) {
@@ -503,7 +499,9 @@ async function exportPage(kind) {
   for (const button of buttons) button.disabled = true
   try {
     if (kind === 'cinema') {
-      save(await makeCinema(),'spinloom-cinema.html')
+      const count = Math.max(96000,Math.min(240000,result.summary.faces*6))
+      const base = await sampleModel(result.glb,count)
+      save(orbitPage({base,kind:'surface'}),'spinloom-cinema.html')
       $('exportDialog').close()
       return
     }
@@ -619,6 +617,12 @@ $('inspect').onclick = () => {
 $('saveGlb').onclick = () => {
   save(fileBlob(),'spinloom.glb')
   $('exportDialog').close()
+}
+$('refine').onclick = $('fitChoice').onclick = () => {
+  if (!result || busy) return
+  $('exportDialog').close()
+  view.play(false)
+  openRefinement(result,view.frames,settings,view.index,orbitPage)
 }
 $('saveCinema').onclick = () => void exportPage('cinema')
 $('saveViewer').onclick = () => void exportPage('model')

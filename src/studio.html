@@ -165,7 +165,10 @@
       <p id="advice" class="muted" data-en="Use at least four views spaced around one full turn.">至少需要 4 个视角，沿水平方向均匀拍一整圈。</p>
     </section>
     <div class="action">
-      <button id="generate" class="primary" disabled><span data-icon="box"></span><span id="generateText" data-en="Build 3D model">生成三维模型</span></button>
+      <div class="modelActions">
+        <button id="generate" class="primary" disabled><span data-icon="box"></span><span id="generateText" data-en="Build 3D model">生成三维模型</span></button>
+        <button id="refine" class="primary" hidden><span data-icon="iris"></span><span data-en="Refine splats">高斯精修</span></button>
+      </div>
       <span class="private row"><span data-icon="lock"></span><span data-en="Processed locally · No uploads">在浏览器本地处理，不上传图片</span></span>
     </div>
   </aside>
@@ -230,12 +233,78 @@
   <button class="choice" id="saveCinema">
     <span data-icon="sliders"></span><span><strong data-en="Splat Cinema · HTML">运镜工程 · HTML</strong><small data-en="Sample the textured surface as splats. Open the file to edit an orbit or render video.">把贴图表面采样成高斯点，打开后可改运镜、导出短片</small></span>
   </button>
+  <button class="choice" id="fitChoice">
+    <span data-icon="iris"></span><span><strong data-en="Refine splats · PLY / HTML">高斯精修 · PLY / HTML</strong><small data-en="Train on your photos with WebGPU and compare the result">用本机 WebGPU 训练模型，拖动分界线对比细节</small></span>
+  </button>
   <button class="choice" id="savePhotos">
     <span data-icon="spin"></span><span><strong data-en="Photo spin · HTML">照片环视页 · HTML</strong><small data-en="Includes every resized photo with its visible background">包含每张缩放后的照片和原画面背景</small></span>
   </button>
   <label class="check control"><input id="autoExport" type="checkbox"><span data-en="Auto-rotate the viewer or photo spin on open">展示页或环视页打开后自动旋转</span></label>
   <p class="muted" data-en="GLB and 3D pages include masked picture regions in their texture. Check sensitive details before sharing. The original file names and EXIF are not exported.">GLB 和三维展示页的贴图包含抠出的图像区域。分享前请检查敏感细节。原文件名和 EXIF 信息不会写入导出文件。</p>
   <p role="alert" class="dialogError" hidden></p>
+</dialog>
+
+<dialog id="refineDialog" aria-labelledby="refineHeading">
+  <div class="spread">
+    <h2 id="refineHeading" data-en="Refine Gaussian splats">高斯精修</h2>
+    <button class="square" id="closeRefine" data-icon="close" data-tip="关闭|Close"></button>
+  </div>
+  <div class="refineLayout">
+    <div>
+      <div id="wipe">
+        <canvas id="previewPhoto"></canvas>
+        <canvas id="previewSplat" hidden></canvas>
+        <div class="spread" id="wipeLabels" hidden><span id="wipeLeft"></span><span id="wipeRight"></span></div>
+        <div id="divider" hidden></div>
+        <input type="range" id="splitView" min="0" max="100" value="38" data-tip="拖动对照分界线|Drag to compare" hidden>
+      </div>
+      <div class="spread" id="compare" hidden>
+        <button id="comparePhoto" class="text" data-en="Compare to photo">对照原图</button>
+        <div class="row">
+          <button class="square" id="prevShot" data-icon="left" data-tip="上一个对照视角|Previous comparison"></button>
+          <output id="shotLabel" class="numeric"></output>
+          <button class="square" id="nextShot" data-icon="left" data-tip="下一个对照视角|Next comparison"></button>
+        </div>
+      </div>
+    </div>
+    <div class="refineOptions">
+      <div class="spread">
+        <strong id="photoCount"></strong>
+        <small>WebGPU</small>
+      </div>
+      <div id="refined" hidden>
+        <strong id="trainedBudget"></strong>
+        <small data-en="This view · mean RGB error (0–255)">本视角 · 前景 RGB 平均误差（0–255）</small>
+        <div class="numeric" id="errorChange"></div>
+        <button class="primary wide" id="watchFit" data-en="Open in Splat Cinema">打开运镜台</button>
+        <div class="row">
+          <button class="outline" id="saveRefined" data-en="Save HTML">保存 HTML</button>
+          <button class="outline" id="savePly" data-en="Save PLY">保存 PLY</button>
+        </div>
+        <p class="muted" data-en="Save before editing photos, rebuilding or leaving. HTML keeps the camera editor.">换图、重新建模或关闭页面前请保存。HTML 可继续编辑运镜。</p>
+      </div>
+      <p id="fitGuide" class="muted" data-en="Adjust splat geometry, opacity and colour to match each view. Training runs on this device.">用每个角度的照片校正高斯点的形状、透明度和颜色。训练在本机完成。</p>
+      <label class="spread control">
+        <span id="trainingMode" data-en="Training">训练模式</span>
+        <select id="detail">
+          <option value="quick" data-en="Quick">快速</option>
+          <option value="fine" data-en="Fine" selected>精细</option>
+        </select>
+      </label>
+      <small id="budget"></small>
+      <button class="primary wide" id="startFit" data-en="Start training">开始训练</button>
+      <div id="fitProgress" hidden>
+        <div class="spread">
+          <output id="fitStatus" class="numeric"></output>
+          <button class="text" id="cancelFit" data-en="Cancel">取消</button>
+        </div>
+        <progress id="fitMeter" aria-labelledby="fitStatus"></progress>
+      </div>
+      <p class="dialogError" role="alert" hidden></p>
+      <p id="fitNote" class="muted" data-en="Check your masks and camera angles first. Missing surfaces can remain incomplete. Your mesh stays intact.">建议先检查轮廓与角度。看不到的地方可能有缺口，原网格会保留。</p>
+
+    </div>
+  </div>
 </dialog>
 
 <dialog id="videoDialog">

@@ -88,7 +88,47 @@ input[type=checkbox] { accent-color:var(--primary); margin:0; flex:none; width:v
 #inspect small { color:var(--primary) }
 #advice.warning { color:var(--warn) }
 .action { padding:0 0 var(--pad); margin-top:auto }
-#generate { width:100%; height:var(--major); font-size:var(--lg) }
+.modelActions { display:flex; gap:var(--s2) }
+.modelActions button { flex:1; height:var(--major); padding-inline:var(--s2); font-size:var(--lg); gap:var(--s1) }
+.modelActions #refine { padding-inline:var(--s2) }
+#refineDialog {
+  --dialog-width:860px; --column:254px; --rule:2px; --handle:var(--unit);
+  --preview:max(220px,min(55dvh,510px));
+  width:min(var(--dialog-width),calc(100% - 2 * var(--gap)));
+}
+.refineLayout { display:grid; grid-template-columns:minmax(0,1fr) var(--column); gap:var(--s6) }
+.refineOptions small { display:block }
+.refineOptions select { min-width:40% }
+#budget { margin-top:var(--s1) }
+#refined { margin-block:var(--s3) var(--s4); padding-bottom:var(--s4); border-bottom:1px solid var(--line) }
+#trainedBudget { display:block; margin-bottom:var(--s3); font-size:var(--md); font-weight:500 }
+#refined button { flex:1; padding-inline:var(--s2) }
+#refined .row { margin-top:var(--s2) }
+#refined .wide { margin-top:var(--s3) }
+#errorChange { font:600 var(--heading)/1.6 var(--mono) }
+#wipe {
+  --position:38%; height:var(--preview); position:relative; overflow:hidden;
+  isolation:isolate; background:var(--stage); border-radius:var(--r2);
+}
+#wipe canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain }
+#previewSplat { clip-path:inset(0 0 0 var(--position)) }
+#wipeLabels { position:absolute; inset:var(--s3) var(--s3) auto; font-size:var(--sm); color:var(--text) }
+#wipeLabels span { padding:var(--s1) var(--s2); border-radius:var(--r1); background:var(--surface) }
+#divider {
+  position:absolute; height:100%; width:var(--rule); left:var(--position);
+  transform:translateX(-50%); background:var(--surface); box-shadow:var(--shadow);
+}
+#divider::after {
+  content:'‹ ›'; display:grid; place-items:center; position:absolute; top:50%; left:50%;
+  width:var(--handle); height:var(--handle); transform:translate(-50%,-50%);
+  border-radius:50%; background:var(--surface); box-shadow:var(--shadow); font-weight:700; color:var(--primary);
+}
+#wipe #splitView { position:absolute; margin:0; inset:0; opacity:0; width:100%; height:100%; cursor:ew-resize; touch-action:pan-y }
+#wipe:focus-within { outline:var(--rule) solid var(--primary); outline-offset:var(--rule) }
+#compare { margin-top:var(--s2); font-size:var(--md) }
+#compare .row { gap:var(--s1) }
+#nextShot svg { transform:rotate(180deg) }
+#fitProgress { margin-block:var(--s3) }
 .private { justify-content:center; color:var(--muted); font-size:var(--sm); margin-top:var(--s3); gap:var(--s1); text-align:center }
 .private svg { width:var(--lg); height:var(--lg) }
 #dragLayer { position:fixed; inset:0; z-index:18; pointer-events:none; display:grid; place-items:center; background:color-mix(in srgb,var(--surface) 90%,transparent); color:var(--primary); font-size:var(--heading); outline:2px dashed var(--primary); outline-offset:calc(-1 * var(--inset)) }
@@ -146,6 +186,11 @@ dialog .muted { margin-top:var(--s2) }
   .topbar nav .split { margin-inline:var(--s1) }
 }
 @media (max-width:700px) {
+  .refineLayout { grid-template-columns:1fr; gap:var(--s3) }
+  #refineDialog { --preview:clamp(175px,31dvh,320px) }
+  #refineDialog .wide { margin-top:var(--s3) }
+  #trainedBudget { margin-bottom:var(--s1) }
+  #refined { margin-block:var(--s2) var(--s3) }
   nav :is(.campus,.tour,.splat) { display:none }
   :root { --bar:52px; --pad:var(--s3); --inset:var(--s3); --thumb:63px; --drop:64px; --hit:34px; --r3:11px; --major:42px }
   .brand { font-size:var(--title); gap:var(--s1) }
@@ -187,6 +232,9 @@ dialog .muted { margin-top:var(--s2) }
   .fileTools button { --hit:26px }
   .choice { padding:var(--s3) }
   #times { font-size:var(--xs) }
+  .modelActions :is(#generate,#refine) { font-size:var(--md); padding-inline:var(--s1) }
+  #compare { font-size:var(--sm); gap:var(--s1) }
+  #compare .row { gap:0 }
 }
 @media (max-width:332px) {
   .stageFoot .viewInfo { display:none }

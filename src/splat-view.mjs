@@ -58,15 +58,16 @@ function program(gl,vertex,fragment) {
   return {p, ...fields}
 }
 
-export function lensFor(view,up,width,height) {
+export function lensFor(view,up,width,height,projection) {
   const pose = camera(view, up)
+  pose.plane = projection==='orthographic' ? view.d : 0
   pose.lens *= Math.min(1,width/height)
   return pose
 }
 
-function reflected({eye,back,above,right,lens},tide,up) {
+function reflected({eye,back,above,right,lens,plane},tide,up) {
   const flip = ([x,y,z]) => toSource([x,-y,z],up)
-  return {eye:toSource([eye[0],2*tide-eye[1],eye[2]],up),back:flip(back),above:flip(above),right:flip(right),lens}
+  return {eye:toSource([eye[0],2*tide-eye[1],eye[2]],up),back:flip(back),above:flip(above),right:flip(right),lens,plane}
 }
 
 export function renderer(canvas) {
@@ -161,6 +162,7 @@ export function renderer(canvas) {
     gl.useProgram(program.p)
     gl.uniform2f(program.size,w,h)
     gl.uniform1f(program.focal,h*pose.lens)
+    gl.uniform1f(program.plane,pose.plane)
     gl.uniform1f(program.exposure,exposure)
     for (const key of ['eye','back','right','above']) gl.uniform3fv(program[key],pose[key])
   }
@@ -189,10 +191,10 @@ export function renderer(canvas) {
   }
   async function draw(view, settings, w, h) {
     if (gl.isContextLost()) throw Error('lost')
-    const pose = lensFor(view,settings.up,w,h)
+    const pose = lensFor(view,settings.up,w,h,settings.projection)
     const exposure = 2 ** settings.ev
     const tide = settings.tide
-    const upright = settings.up === 'y' ? pose : lensFor(view,'y',w,h)
+    const upright = settings.up === 'y' ? pose : lensFor(view,'y',w,h,settings.projection)
     const reflect = settings.sky === 2 && upright.eye[1]>tide
     const reflectedPose = reflected(upright,tide,settings.up)
     pose.focus = reflectedPose.focus = view.d

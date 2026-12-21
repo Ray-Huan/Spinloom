@@ -83,7 +83,9 @@
         <label for="duration" data-en="Duration">总时长</label><input id="duration" type="range" min="2" max="60" step="1"><output id="seconds"></output>
         <label for="aspect" data-en="Framing">取景画幅</label>
         <select id="aspect"><option value="auto" data-en="Fit window">跟随窗口</option><option value="wide" data-en="16∶9 landscape">16∶9 横屏</option><option value="tall" data-en="9∶16 portrait">9∶16 竖屏</option><option value="square" data-en="1∶1 square">1∶1 方形</option></select>
-        <label for="fov" data-en="Field of view">视野</label><input id="fov" type="range" min="18" max="90" step="1"><output id="angle"></output>
+        <label for="projection" data-en="Projection">投影</label>
+        <select id="projection"><option value="perspective" data-en="Perspective">透视</option><option value="orthographic" data-en="Orthographic">正交</option></select>
+        <label id="lensLabel" for="fov" data-en="Field of view">视野</label><input id="fov" type="range" min="18" max="90" step="1"><output id="angle"></output>
       </div>
       <div class="spread mode">
         <h3 data-en="Scene">场景</h3>

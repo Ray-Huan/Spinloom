@@ -152,6 +152,9 @@ function sync() {
     mark.style.left = atKey(i)*100+'%'
     $('marks').append(mark)
   }
+  $('projection').value = look.projection || 'perspective'
+  $('lensLabel').textContent = look.projection==='orthographic'
+    ? tr('等效视野','Equiv. FOV') : tr('视野','Field of view')
   $('aspect').value = project.aspect || 'auto'
   fitFrame()
   $('duration').value = duration
@@ -320,9 +323,10 @@ function timeline() {
     }
     $(key).onchange = $(key).onblur = () => dragging=false
   }
-  for (const key of ['sky','up']) $(key).onchange = e => {
+  for (const key of ['sky','up','projection']) $(key).onchange = e => {
     checkpoint()
     project.look[key] = key==='sky' ? +e.target.value : e.target.value
+    if (key==='projection') sync()
     request()
   }
   for (const id of ['splats','points']) $(id).onclick = () => {
@@ -345,7 +349,7 @@ function navigation() {
   }
   async function focus(x,y) {
     const r = screen.getBoundingClientRect(), before = view
-    const pose = lensFor(view,project.look.up,r.width,r.height)
+    const pose = lensFor(view,project.look.up,r.width,r.height,project.look.projection)
     let point
     try { point = await service.pick(pose,x-r.left-r.width/2,r.top+r.height/2-y,r.height) }
     catch (e) {
@@ -354,7 +358,7 @@ function navigation() {
     }
     if (before!==view || locked) return
     if (!point) return notice(tr('请双击模型表面。','Double-click the surface of the model.'))
-    frame(aim(view,project.look.up,point))
+    frame(aim(view,project.look.up,point,project.look.projection==='orthographic'))
     notice(tr('已设置环绕中心。','Orbit centre set.'))
   }
   screen.oncontextmenu = e => e.preventDefault()

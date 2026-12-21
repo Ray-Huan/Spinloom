@@ -89,6 +89,7 @@ await writeFile('docs/splat.html',cinema)
 console.log('Splat Cinema ' + Buffer.byteLength(cinema) + ' bytes')
 
 const app = await html('studio', {
+  REFINE_WORKER:JSON.stringify(await bundle('refine-worker.mjs')),
   SPLAT_TEMPLATE:JSON.stringify(cinemaTemplate.replace('/* SPLATS */','')),
   PLAYER_TEMPLATE:JSON.stringify(player),
   WORKER_SOURCE:JSON.stringify(worker),

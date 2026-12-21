@@ -1,7 +1,7 @@
 const camera = `
 uniform vec2 size;
 uniform vec3 eye, back, right, above;
-uniform float focal, exposure;
+uniform float focal, exposure, plane;
 `
 
 export const splatVertex = `#version 300 es
@@ -64,9 +64,12 @@ void main() {
     uvec4 a = fetchAt(model,slot);
     vec3 p = (uintBitsToFloat(a.xyz)-center)*scale - eye;
     float depth = -dot(p,back);
-    if (depth <= .002) return;
-    vec2 uv = vec2(dot(p,right),dot(p,above))/depth;
+    bool parallelLens = plane > 0.;
+    if (!parallelLens && depth <= .002) return;
+    float divisor = parallelLens ? plane : depth;
+    vec2 uv = vec2(dot(p,right),dot(p,above))/divisor;
     vec2 screen = focal*uv;
+    if (parallelLens) uv = vec2(0.);
     uvec4 b = fetchAt(model,slot+1);
     vec4 rgba = bytes(b.z)/255.;
     if (rgba.a < .0032) return;
@@ -79,12 +82,12 @@ void main() {
     } else {
         // Project the rotated ellipsoid through the perspective Jacobian.
         vec4 q = normalize(bytes(b.w)-128.);
-        vec3 sigma = uintBitsToFloat(uvec3(a.w,b.xy)) * (radius*scale*focal/depth);
+        vec3 sigma = uintBitsToFloat(uvec3(a.w,b.xy)) * (radius*scale*focal/divisor);
         vec3 dx = inverseRotate(right + back*uv.x, q)*sigma;
         vec3 dy = inverseRotate(above + back*uv.y, q)*sigma;
         float xx = dot(dx,dx)+.24, xy = dot(dx,dy), yy = dot(dy,dy)+.24;
         // Convolve the footprint with a depth-dependent blur, retaining its integral.
-        float blur = min(16., aperture*.022*focal*abs(1.-focus/depth));
+        float blur = min(16., aperture*.022*focal*abs((depth-focus)/divisor));
         if (blur > .01) {
             float determinant = max(.001,xx*yy-xy*xy);
             xx += blur*blur;
@@ -101,7 +104,7 @@ void main() {
         vec2 axis = stddev * offset;
         screen += axis.x*direction + axis.y*vec2(-direction.y,direction.x);
     }
-    if (terms>0) rgba.rgb = shade(int(index)*terms, normalize(p));
+    if (terms>0) rgba.rgb = shade(int(index)*terms, parallelLens ? -back : normalize(p));
     tint = vec4(rgba.rgb*exposure,rgba.a);
     gl_Position = vec4(2.*screen/size,0.,1.);
 }`
@@ -145,14 +148,14 @@ float noise(vec2 p) {
     return mix(mix(hash(f),hash(f+vec2(1,0)),u.x),
                mix(hash(f+vec2(0,1)),hash(f+1.),u.x),u.y);
 }
-vec3 coast(vec3 ray, vec2 st) {
+vec3 coast(vec3 origin, vec3 ray, vec2 st) {
     vec3 sun = normalize(vec3(-.12,.099,-1.));
     float h = abs(ray.y);
     float facing = max(0.,dot(ray,sun));
     float warmth = pow(facing,4.);
     vec3 haze = mix(vec3(.66,.71,.77), vec3(1.,.738,.492), warmth);
     vec3 zenith = mix(vec3(.12,.265,.44),vec3(.35,.46,.61),warmth);
-    if (ray.y > 0. || eye.y <= tide) {
+    if (ray.y > 0. || origin.y <= tide) {
         vec3 c = mix(haze,zenith,1.-exp(-h*4.1));
         float dist = length(ray-sun);
         c += vec3(1.,.63,.31)*(.38*exp(-dist*7.) + .24*exp(-dist*32.));
@@ -167,8 +170,8 @@ vec3 coast(vec3 ray, vec2 st) {
         c += .078*exp(-h*186.)*vec3(1.,.85,.6);
         return c;
     }
-    float depth = (eye.y-tide)/max(h,.00001);
-    vec2 p = eye.xz + depth*ray.xz;
+    float depth = (origin.y-tide)/max(h,.00001);
+    vec2 p = origin.xz + depth*ray.xz;
     float waves = noise(p*vec2(7.,53.))*.62 + noise(p*vec2(27.,131.))*.38;
     float chop = (waves-.5) * smoothstep(.02,.28,h);
     vec3 water = mix(vec3(.18,.37,.42),vec3(.032,.14,.195),smoothstep(.08,.43,h));
@@ -184,7 +187,9 @@ vec3 coast(vec3 ray, vec2 st) {
 void main() {
     vec2 st = gl_FragCoord.xy/size;
     vec2 p = st-.5;
-    vec3 ray = normalize(-back*focal+right*p.x*size.x+above*p.y*size.y);
-    vec3 shade = sky == 2 ? coast(ray,st) : (sky==1 ? vec3(.884,.89,.896) : vec3(.071,.09,.117));
+    vec3 shift = right*p.x*size.x+above*p.y*size.y;
+    vec3 origin = eye+shift*(plane/focal);
+    vec3 ray = plane>0. ? -back : normalize(-back*focal+shift);
+    vec3 shade = sky == 2 ? coast(origin,ray,st) : (sky==1 ? vec3(.884,.89,.896) : vec3(.071,.09,.117));
     color = vec4(shade*(1.-.32*dot(p,p))*exposure,1.);
 }`
