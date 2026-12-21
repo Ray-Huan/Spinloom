@@ -44,7 +44,7 @@ def run(browser, destination):
     tab.keyboard.press('ArrowRight')
     expect(loc('#angle')).not_to_have_text(before)
 
-    for kind in ['Glb','Viewer','Photos']:
+    for kind in ['Glb','Viewer','Photos','Cinema']:
         click('#export')
         with tab.expect_download() as event:
             click('#save'+kind)
@@ -59,6 +59,19 @@ def run(browser, destination):
             continue
         player = context.new_page()
         player.goto(path.resolve().as_uri())
+        if kind=='Cinema':
+            expect(player.locator('#loading')).to_be_hidden(timeout=20000)
+            expect(player.locator('#problem')).to_be_hidden()
+            expect(player.locator('#title')).to_have_text('环拍作品')
+            expect(player.locator('#loop')).to_have_attribute('aria-pressed','true')
+            assert '余晖海岬' not in binary.decode('utf8')
+            player.screenshot(path=destination/'Cinema.png', full_page=True)
+            player.click('#edit')
+            expect(player.locator('#keys button')).to_have_count(4)
+            player.click('#keys button:nth-child(2)')
+            expect(player.locator('#time')).to_have_text('00:02.5')
+            player.close()
+            continue
         expect(player.locator('main')).to_have_attribute('aria-busy','false',timeout=15000)
         expect(player.locator('#readout')).not_to_be_empty(timeout=15000)
         expect(player.locator('#problem')).to_be_hidden()
@@ -152,6 +165,20 @@ def run(browser, destination):
         expect(loc('#metrics')).to_be_visible(timeout=30000)
         print('Calibrated',loc('#triangles').inner_text(),loc('#fit').inner_text(),flush=True)
         tab.screenshot(path=destination/'calibrated.png')
+        click('#export')
+        with tab.expect_download() as event:
+            click('#saveCinema')
+        project = destination/'calibrated-cinema.html'
+        event.value.save_as(project)
+        assert poses.name not in project.read_text(encoding='utf8')
+        cinema = context.new_page()
+        cinema.goto(project.resolve().as_uri())
+        expect(cinema.locator('#loading')).to_be_hidden(timeout=20000)
+        expect(cinema.locator('#problem')).to_be_hidden()
+        expect(cinema.locator('#loop')).to_have_attribute('aria-pressed','true')
+        print('Calibrated cinema',cinema.locator('#detail').inner_text(),flush=True)
+        cinema.screenshot(path=destination/'calibrated-cinema.png')
+        cinema.close()
         with tab.expect_file_chooser() as chooser:
             click('#append')
         chooser.value.set_files(sample[:1])

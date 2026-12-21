@@ -9,7 +9,7 @@ async function bundle(entry, define = {}) {
   const result = await build({
     entryPoints: ['src/' + entry], write: false, bundle: true, format:'iife', minify:true,
     // Escape line breaks in bundled GLSL without changing the shader source.
-    supported:['campus.mjs','tour.mjs'].includes(entry) ? {'template-literal':false} : {},
+    supported:['campus.mjs','tour.mjs','splat.mjs'].includes(entry) ? {'template-literal':false} : {},
     charset:'utf8', legalComments:'none', target:['chrome99','firefox105','safari16.4'], define
   })
   return result.outputFiles[0].text.trim()
@@ -32,14 +32,7 @@ for (const name of (await readdir('fixtures/camera')).filter(n => n.endsWith('.w
   samples.push('data:image/webp;base64,' + (await readFile('fixtures/camera/' + name)).toString('base64'))
 }
 if (samples.length !== 24) throw Error('Expected the 24 camera views')
-const app = await html('studio', {
-  PLAYER_TEMPLATE:JSON.stringify(player),
-  WORKER_SOURCE:JSON.stringify(worker),
-  SAMPLE:JSON.stringify(samples)
-})
 await mkdir('docs', {recursive:true})
-await writeFile('docs/index.html', app)
-console.log('Studio ' + Buffer.byteLength(app) + ' bytes')
 const license = await read('node_modules/three/LICENSE')
 const scene = (await html('campus')).replace('<head>', () => '<head>\n<!--\n' + license + '\n-->')
 await writeFile('out/scene.html', scene)
@@ -66,3 +59,40 @@ const tour = (await html('tour'))
   .replace('/* PANORAMAS */', () => serialize(gallery))
 await writeFile('docs/tour.html', tour)
 console.log('Panorama editor ' + Buffer.byteLength(tour) + ' bytes')
+
+const splatWorker = await bundle('splat-worker.mjs')
+const headland = await readFile('fixtures/headland.splat')
+const headlandProject = {
+  format:'spinloom-splat/1', lang:'zh', kind:'splat', terms:0,
+  frame:{center:[0,4.75,0],radius:7.6}, base:headland.toString('base64'),
+  project:{
+    title:'余晖海岬', en:'Cape Ember', example:true, duration:14, loop:false,
+    look:{up:'y',sky:2,tide:-4.75/7.6,ev:0,radius:1,points:false,aperture:0},
+    keys:[
+      {az:-.183,el:.118,d:3.58,fov:42,target:[0,0,0]},
+      {az:.09,el:.18,d:2.72,fov:42,target:[-.015,.13,0]},
+      {az:.46,el:.076,d:1.44,fov:38,target:[-.18,.58,-.04]},
+      {az:.92,el:.165,d:1.9,fov:40,target:[-.09,.39,-.03]},
+      {az:1.32,el:.29,d:3.58,fov:41,target:[0,0,0]}
+    ]
+  }
+}
+const movieLicense = await read('node_modules/mediabunny/LICENSE')
+const moviePackage = JSON.parse(await read('node_modules/mediabunny/package.json'))
+const notice = `Mediabunny ${moviePackage.version} · Copyright (c) 2026-present, Vanilagy and contributors
+Source: https://registry.npmjs.org/mediabunny/-/mediabunny-${moviePackage.version}.tgz
+${movieLicense}`
+const cinemaTemplate = (await html('splat',{SPLAT_WORKER:JSON.stringify(splatWorker)}))
+  .replace('<head>', () => '<head>\n<!--\n'+notice+'\n-->')
+const cinema = cinemaTemplate.replace('/* SPLATS */', () => serialize(headlandProject))
+await writeFile('docs/splat.html',cinema)
+console.log('Splat Cinema ' + Buffer.byteLength(cinema) + ' bytes')
+
+const app = await html('studio', {
+  SPLAT_TEMPLATE:JSON.stringify(cinemaTemplate.replace('/* SPLATS */','')),
+  PLAYER_TEMPLATE:JSON.stringify(player),
+  WORKER_SOURCE:JSON.stringify(worker),
+  SAMPLE:JSON.stringify(samples)
+})
+await writeFile('docs/index.html', app)
+console.log('Studio ' + Buffer.byteLength(app) + ' bytes')

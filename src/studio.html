@@ -13,9 +13,10 @@
 <header class="topbar spread">
   <h1 class="brand row"><span class="mark" data-icon="logo"></span>Spinloom<span class="split"></span><span data-en="Photo to 3D">照片建模</span></h1>
   <nav class="row">
+    <a class="splat" href="splat.html" target="_blank" rel="noopener" hidden data-en="Splat Cinema">高斯运镜</a>
     <a class="tour" href="tour.html" target="_blank" rel="noopener" hidden data-en="360° tours">全景漫游</a>
     <a class="campus" href="campus.html" target="_blank" rel="noopener" hidden data-en="Campus demo">校园演示</a>
-    <button id="guide" data-tip="拍摄指南|Capture guide"><span data-icon="book"></span><span data-en="Capture guide">拍摄指南</span></button>
+    <button id="guide" data-tip="拍摄指南|Capture guide"><span data-icon="book"></span><span data-en="Guide">拍摄指南</span></button>
     <button id="language" data-tip="切换到英文|Switch to Chinese">EN</button>
     <button id="theme" class="square" data-icon="moon" data-tip="切换明暗主题|Switch theme"></button>
     <span class="split"></span>
@@ -174,6 +175,7 @@
 <input type="file" id="calibFile" accept=".txt" hidden>
 <div id="dragLayer" hidden><strong data-en="Drop to open a new sequence">松开以导入新序列</strong></div>
 <dialog id="guideDialog">
+  <a class="splat" href="splat.html" target="_blank" rel="noopener" hidden data-en="Direct a 3D Gaussian fly-through">用高斯模型制作运镜短片</a>
   <a class="campus" href="campus.html" target="_blank" rel="noopener" hidden data-en="Explore a miniature campus rebuilt from renders">查看由渲染图重建的微缩校园</a>
   <a class="tour" href="tour.html" target="_blank" rel="noopener" hidden data-en="Create a 360° tour">制作 360° 全景漫游</a>
   <div class="spread"><h2 data-en="How to shoot a ring">怎么拍一圈</h2><button class="square" data-close data-icon="close" data-tip="关闭|Close"></button></div>
@@ -225,10 +227,13 @@
   <button class="choice" id="saveViewer">
     <span data-icon="code"></span><span><strong data-en="3D viewer · HTML">三维展示页 · HTML</strong><small data-en="One offline file with the mesh and texture">单个网页，内含模型和贴图，离线可旋转</small></span>
   </button>
+  <button class="choice" id="saveCinema">
+    <span data-icon="sliders"></span><span><strong data-en="Splat Cinema · HTML">运镜工程 · HTML</strong><small data-en="Sample the textured surface as splats. Open the file to edit an orbit or render video.">把贴图表面采样成高斯点，打开后可改运镜、导出短片</small></span>
+  </button>
   <button class="choice" id="savePhotos">
     <span data-icon="spin"></span><span><strong data-en="Photo spin · HTML">照片环视页 · HTML</strong><small data-en="Includes every resized photo with its visible background">包含每张缩放后的照片和原画面背景</small></span>
   </button>
-  <label class="check control"><input id="autoExport" type="checkbox"><span data-en="Auto-rotate when the page opens">网页打开后自动旋转</span></label>
+  <label class="check control"><input id="autoExport" type="checkbox"><span data-en="Auto-rotate the viewer or photo spin on open">展示页或环视页打开后自动旋转</span></label>
   <p class="muted" data-en="GLB and 3D pages include masked picture regions in their texture. Check sensitive details before sharing. The original file names and EXIF are not exported.">GLB 和三维展示页的贴图包含抠出的图像区域。分享前请检查敏感细节。原文件名和 EXIF 信息不会写入导出文件。</p>
   <p role="alert" class="dialogError" hidden></p>
 </dialog>

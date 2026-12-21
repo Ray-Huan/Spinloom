@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Spinloom · 高斯运镜台</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+<main id="desk">
+  <section id="stage" data-label="三维预览|3D preview">
+    <canvas tabindex="0" id="screen" data-label="拖动旋转，双击选择环绕中心|Drag to orbit. Double-click to set the orbit centre"></canvas>
+    <div class="shade"></div>
+    <header class="spread">
+      <div class="row brand"><span data-icon="logo"></span>Spinloom<i></i><span data-en="Splat Cinema">高斯运镜台</span></div>
+      <div class="row actions">
+        <button class="square" id="help" data-label="使用说明|How to use">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6q-1.5.9-1.5 2M12 17h.01"/></svg>
+        </button>
+        <button id="language" class="square">EN</button>
+        <button id="open" class="subtle" data-label="打开模型|Open model"><span data-icon="add"></span><span data-en="Open model">打开模型</span></button>
+        <button id="export" class="bright" data-label="导出作品|Export"><span data-icon="export"></span><span data-en="Export">导出</span></button>
+      </div>
+    </header>
+    <footer>
+      <div class="spread caption">
+        <div class="identity">
+          <div class="row detail"><span id="sample" data-en="Sample">样片</span><span id="detail"></span></div>
+          <h1 id="title"></h1>
+        </div>
+        <div class="row tools">
+          <button id="home" class="square" data-icon="reset" data-label="回到初始视角|Reset view"></button>
+          <button id="picture" class="square" data-icon="photo" data-label="保存无界面截图|Save clean still"></button>
+          <button id="full" class="square" data-icon="fit" data-label="全屏|Full screen"></button>
+          <i></i>
+          <button id="edit" aria-controls="panel" aria-expanded="false" class="subtle" data-label="编辑运镜|Edit camera path"><span data-icon="sliders"></span><span data-en="Edit path">编辑运镜</span></button>
+        </div>
+      </div>
+      <div class="row transport">
+        <button id="play" class="round square" data-icon="play" data-label="播放运镜|Play camera path"></button>
+        <output class="clock" id="time">00:00.0</output>
+        <div class="track">
+          <div id="rail"><div id="played"></div><div id="marks"></div></div>
+          <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" data-label="运镜进度|Playhead">
+        </div>
+        <output class="clock" id="end"></output>
+        <button class="square" id="loop" aria-pressed="false" data-label="首尾衔接并循环播放|Connect the last view to the first and loop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11V9a3 3 0 0 1 3-3h14m-4-4 4 4-4 4m5 3v2a3 3 0 0 1-3 3H4m4-4-4 4 4 4"/></svg>
+        </button>
+      </div>
+    </footer>
+    <div id="toast" role="status" hidden></div>
+    <div id="drop" hidden data-en="Drop one .splat or .ply">拖入一个 .splat 或 .ply 文件</div>
+  </section>
+  <aside id="panel" hidden>
+    <div class="spread panelHead">
+      <h2 data-en="Camera path">编辑运镜</h2>
+      <div class="row">
+        <button id="undo" class="square" data-icon="reset" data-label="撤销编辑|Undo edit" disabled></button>
+        <button id="close" class="square" data-icon="close" data-label="收起|Close"></button>
+      </div>
+    </div>
+    <div class="scroll">
+      <label for="name" data-en="Title">作品名</label>
+      <input id="name" type="text" maxlength="52" autocomplete="off" spellcheck="false">
+      <div class="spread pathHead">
+        <h3 id="keyTitle"></h3>
+        <button id="orbit" class="text"><span data-icon="spin"></span><span data-en="Make orbit">生成环绕</span></button>
+      </div>
+      <div id="keys" class="row" data-label="选择机位|Select a view"></div>
+      <div class="row edits">
+        <button class="primary" id="add"><span data-icon="add"></span><span data-en="Insert">插入机位</span></button>
+        <button id="replace" class="soft" data-en="Update">更新机位</button>
+        <button class="square" id="earlier" data-icon="left" data-label="前移机位|Move earlier"></button>
+        <button class="square" id="later" data-icon="right" data-label="后移机位|Move later"></button>
+        <button class="square" id="remove" data-icon="remove" data-label="删除机位|Delete view"></button>
+      </div>
+      <p class="hint" data-en="Frame your shot, then insert after the selection or update it. Double-click a point to centre it.">拖动画面取景，在选中位置后插入机位，或更新当前机位。双击场景可更换环绕中心。</p>
+      <div class="setting">
+        <label for="duration" data-en="Duration">总时长</label><input id="duration" type="range" min="2" max="60" step="1"><output id="seconds"></output>
+        <label for="aspect" data-en="Framing">取景画幅</label>
+        <select id="aspect"><option value="auto" data-en="Fit window">跟随窗口</option><option value="wide" data-en="16∶9 landscape">16∶9 横屏</option><option value="tall" data-en="9∶16 portrait">9∶16 竖屏</option><option value="square" data-en="1∶1 square">1∶1 方形</option></select>
+        <label for="fov" data-en="Field of view">视野</label><input id="fov" type="range" min="18" max="90" step="1"><output id="angle"></output>
+      </div>
+      <div class="spread mode">
+        <h3 data-en="Scene">场景</h3>
+        <div class="segments">
+          <button id="splats" aria-pressed="true" data-en="Splats">高斯</button>
+          <button id="points" aria-pressed="false" data-en="Points">点云</button>
+        </div>
+      </div>
+      <div class="setting">
+        <label for="up" data-en="Up axis">向上轴</label>
+        <select id="up"><option value="y">+Y</option><option value="-y">−Y</option><option value="z">+Z</option><option value="-z">−Z</option><option value="x">+X</option><option value="-x">−X</option></select>
+        <label for="sky" data-en="Backdrop">背景</label>
+        <select id="sky"><option value="0" data-en="Graphite">石墨</option><option value="1" data-en="Mist">雾白</option><option value="2" data-en="Sunset sea">日落海面</option></select>
+        <label for="ev" data-en="Exposure">曝光</label><input id="ev" type="range" min="-2" max="2" step=".05"><output id="exposure"></output>
+        <label for="radius" data-en="Splat size">点半径</label><input id="radius" type="range" min=".2" max="3" step=".05"><output id="size"></output>
+        <label for="aperture" data-en="Defocus">景深虚化</label><input id="aperture" type="range" min="0" max="1" step=".02"><output id="blur"></output>
+      </div>
+      <p class="hint" id="modelInfo"></p>
+      <button id="reopen" class="soft" data-en="Reopen initial scene">重新打开初始场景</button>
+    </div>
+  </aside>
+</main>
+<input id="files" type="file" accept=".splat,.ply" hidden>
+<dialog id="guide">
+  <div class="spread"><h2 data-en="Using Splat Cinema">使用高斯运镜台</h2><button class="square dismiss" data-icon="close" data-label="关闭|Close"></button></div>
+  <p data-en="Drag or use the arrow keys to orbit. Pan with two fingers, Shift-drag or right-drag. Zoom with the wheel, a pinch or + / −. Double-click a surface to pivot around it.">拖动或用方向键旋转。双指、右键或按住 Shift 拖动可平移。滚轮、双指缩放或按加减键推拉镜头。双击物体表面切换环绕中心。</p>
+  <p data-en="Press Space to play. In Edit path, choose Make orbit or add at least two views. Update saves framing and field of view. Defocus follows the orbit centre.">按空格播放。在「编辑运镜」里生成一圈环绕，或自己设两个以上的机位。「更新机位」保存构图和视野，景深虚化以环绕中心为焦点。</p>
+  <p data-en="Open one .splat, a binary little-endian 3DGS or RGB PLY, or a SuperSplat compressed PLY. Up to 1,000,000 points and 384 MiB. Use Up axis to correct orientation.">支持单个 .splat、小端二进制高斯或彩色顶点 PLY，以及 SuperSplat 压缩 PLY。上限 100 万点、384 MiB。场景倒置时可切换向上轴。</p>
+  <p data-en="Files stay in this tab. Save an offline HTML before leaving to keep your edits. The sample is a procedural miniature with a separate sky and sea.">文件在当前标签页处理。离开前导出离线网页，才能保留编辑。演示是程序生成的微缩模型，天空和海面是独立背景。</p>
+</dialog>
+<dialog id="publish">
+  <div class="spread"><h2 data-en="Export">导出作品</h2><button class="square dismiss" data-icon="close" data-label="关闭|Close"></button></div>
+  <div class="spread choice">
+    <div><h3 data-en="Offline project">离线网页</h3><p data-en="Includes the full scene, current view and editable path.">包含完整场景、当前视角和可编辑的运镜。</p></div>
+    <button id="html" class="primary">HTML</button>
+  </div>
+  <div class="spread choice">
+    <div><h3 data-en="Model only">仅模型</h3><p id="modelExport"></p></div>
+    <button id="splatFile" class="soft">.splat</button>
+  </div>
+  <div class="spread choice">
+    <div><h3 data-en="Still image">当前画面</h3><p data-en="Without interface elements.">保留当前构图，隐藏界面。</p></div>
+    <button id="png" class="soft">PNG</button>
+  </div>
+  <div class="choice">
+    <div class="spread"><h3 data-en="Camera movie">运镜短片</h3><span class="small">24 fps</span></div>
+    <div class="row video">
+      <select id="format" data-label="视频分辨率|Video size">
+        <option value="1280x720">1280 × 720</option>
+        <option value="1920x1080">1920 × 1080</option>
+        <option value="720x1280">720 × 1280</option>
+        <option value="1080x1920">1080 × 1920</option>
+        <option value="1080x1080">1080 × 1080</option>
+      </select>
+      <button id="movie" class="primary" disabled data-en="Checking…">检测中…</button>
+    </div>
+    <p id="codecInfo"></p>
+  </div>
+  <p class="hint" data-en="Check the title and visible content before sharing. HTML includes the complete scene.">离线网页会嵌入场景与设置，分享前请检查标题和画面里有没有私人信息。</p>
+</dialog>
+<dialog id="replaceScene">
+  <h2 data-en="Replace the current scene?">替换当前场景？</h2>
+  <p data-en="Unsaved edits will be lost. Export HTML to keep them.">尚未导出的编辑会丢失。可以先用 HTML 保存当前作品。</p>
+  <div class="row confirm"><button class="soft dismiss" data-en="Cancel">取消</button><button class="primary" id="confirm" data-en="Replace">替换</button></div>
+</dialog>
+<dialog id="progress">
+  <h2 id="task"></h2><progress id="meter" max="1" aria-labelledby="task"></progress>
+  <div class="spread"><output id="progressText"></output><button class="soft" id="cancel" data-en="Cancel">取消</button></div>
+</dialog>
+<div id="loading" role="status" data-en="Opening scene…">正在打开场景…</div>
+<div id="problem" role="alert" hidden><p id="reason"></p><button class="bright" id="retry" data-en="Reload">重新加载</button></div>
+<script type="application/json" id="splat-data">/* SPLATS */</script>
+<script>/* SCRIPT */</script>
+</body>
+</html>

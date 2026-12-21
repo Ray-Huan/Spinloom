@@ -1,0 +1,150 @@
+:root {
+  --ink:#10191f; --paper:#fbfaf4; --hud:#1a222ab8; --fade:#08151ace;
+  --accent:#ffda96; --highlight:#ffe6b6; --hot:#ffffff25; --track:#ffffff4f;
+  --surface:#faf9f6; --text:#1d282e; --muted:#5a696d; --primary:#1d605a;
+  --well:#eaece9; --tint:#ddede7; --line:#dadeDC; --hover:#e6e8e3;
+  --serif:Georgia,Cambria,"Songti SC","Noto Serif CJK SC",SimSun,serif;
+  --gutter:clamp(22px,3.4vw,68px); --bottom:calc(var(--gutter) * .73 + env(safe-area-inset-bottom));
+  --hit:38px; --icon:18px; --panel:360px; --big:clamp(28px,3vw,46px);
+  --rail:3px; --dot:10px; --transport:46px; --short:32px; --column:68px;
+  --popup:416px; --pill:100px; --row:42px; --space:clamp(20px,3vh,38px);
+  --veil:#08141b8f; --solid:#fffffff0; --border:#ffffff24; --cursor:12px;
+  --readable:0 2px 8px #030c1266;
+}
+@media (prefers-color-scheme:dark) {
+  :root {
+    color-scheme:dark; --surface:#182126; --text:#eef1ee; --muted:#acbdbf; --primary:#a8deca;
+    --well:#273338; --line:#364247; --tint:#2c443c; --hover:#324349; --on:#122821
+  }
+}
+body,#desk { position:fixed; inset:0; overflow:hidden }
+#desk { display:flex; background:var(--ink); -webkit-tap-highlight-color:transparent }
+#stage { position:relative; flex:1; min-width:0; min-height:0; user-select:none; color:var(--paper); isolation:isolate; --hover:var(--hot); --line:var(--border) }
+#screen,.shade,#drop { position:absolute; inset:0; width:100%; height:100% }
+#screen { margin:auto; object-fit:contain; z-index:-2; touch-action:none; cursor:grab; outline-offset:calc(-1 * var(--s1)) }
+#screen:active { cursor:grabbing }
+.shade { z-index:-1; pointer-events:none; background:linear-gradient(var(--veil),transparent 18%,transparent 66%,var(--fade)) }
+header,footer { position:absolute; inset-inline:var(--gutter); pointer-events:none; text-shadow:var(--readable) }
+header { top:max(var(--space),env(safe-area-inset-top)) }
+footer { bottom:var(--bottom) }
+header button,footer button,.track { pointer-events:auto }
+header,header .brand,.tools,.actions { gap:var(--s2) }
+header .brand { font-size:var(--heading); font-weight:680; letter-spacing:-.04em; white-space:nowrap }
+.brand [data-icon] svg { width:var(--s6); height:var(--s6) }
+.brand [data-en] { font-size:var(--md); font-weight:500; letter-spacing:.04em }
+#stage i { display:block; flex-shrink:0; height:var(--s4); width:1px; background:var(--track); margin-inline:var(--s2) }
+#stage button { text-shadow:inherit }
+#stage button:hover:not(:disabled) { background:var(--hot) }
+#stage .subtle { background:var(--hud); padding-inline:var(--s4); text-shadow:none }
+#stage .subtle:is(:hover,[aria-expanded="true"]) { background:var(--ink) }
+button.bright,#play { color:var(--ink); background:var(--accent); padding-inline:var(--s4); font-weight:650 }
+#stage button.bright:hover,#problem .bright:hover,#play:hover:not(:disabled) { background:var(--highlight) }
+#stage button.bright { text-shadow:none }
+#title { font:normal var(--big)/1.18 var(--serif); letter-spacing:.035em; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.identity { min-width:0 }
+.detail { color:var(--solid); margin-bottom:var(--s2); font-size:var(--sm); font-variant-numeric:tabular-nums; letter-spacing:.04em; gap:var(--s3) }
+#sample { border-right:1px solid var(--track); padding-right:var(--s3) }
+.tools { padding:0; gap:var(--s1); align-self:flex-end }
+#loop[aria-pressed=true] { color:var(--accent); background:var(--hot) }
+.transport { margin-top:var(--s5); gap:var(--s4) }
+#play { width:var(--transport); min-height:var(--transport); padding:0; border-radius:50% }
+#play [data-icon],#play svg { width:var(--s5); height:var(--s5) }
+.clock { font:500 var(--md) var(--mono) }
+#end { color:var(--solid) }
+.track { position:relative; flex:1; display:flex; align-items:center; height:var(--control) }
+#rail { position:absolute; inset-inline:calc(var(--cursor) / 2); height:var(--rail); border-radius:var(--pill); background:var(--track) }
+#played { height:100%; background:var(--accent) }
+#marks b { position:absolute; top:50%; width:var(--dot); height:var(--dot); transform:translate(-50%,-50%) rotate(45deg); border-radius:2px; background:var(--paper) }
+#marks b.past { background:var(--accent) }
+#scrub { position:relative; appearance:none; background:none; margin:0; width:100%; height:100%; cursor:pointer; touch-action:none }
+#scrub::-webkit-slider-thumb { appearance:none; width:var(--cursor); height:var(--cursor); border-radius:50%; background:var(--accent); box-shadow:0 0 0 var(--s1) var(--hud) }
+#scrub::-moz-range-thumb { border:0; width:var(--cursor); height:var(--cursor); border-radius:50%; background:var(--accent); box-shadow:0 0 0 var(--s1) var(--hud) }
+#scrub:disabled { cursor:default }
+#toast { position:absolute; left:50%; top:18%; transform:translateX(-50%); width:max-content; max-width:88%; border-radius:var(--r2); padding:var(--s3) var(--s4); background:var(--hud); color:var(--paper); pointer-events:none }
+#loading,#problem,#drop { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--s4); background:var(--ink); color:var(--paper); padding:var(--s6); text-align:center }
+#drop { z-index:2; background:var(--veil); pointer-events:none; font-size:var(--heading) }
+#panel { display:flex; flex-direction:column; background:var(--surface); width:var(--panel); color:var(--text); font-size:var(--md); --hit:var(--short); --icon:17px; --edge:var(--s5) }
+.panelHead { flex-shrink:0; padding:var(--s4) var(--edge); border-bottom:1px solid var(--line) }
+h2 { font-size:var(--title); font-weight:650 }
+h3 { font-size:var(--lg); font-weight:620 }
+.scroll { overflow-y:auto; padding:var(--s4) var(--edge) var(--s6); min-height:0; overscroll-behavior:contain; scrollbar-width:thin }
+label,.small { color:var(--muted); font-size:var(--md) }
+input[type=text],select { background:var(--well); border:none; border-radius:var(--r1); padding:var(--s2) var(--s3); min-width:0; min-height:var(--hit); font-size:var(--md) }
+#name { width:100%; margin-top:var(--s2) }
+button.primary { background:var(--primary); color:var(--on) }
+button.primary:hover:not(:disabled) { background:var(--primary); filter:brightness(1.08) }
+button.soft { background:var(--well) }
+button.text { color:var(--primary); padding-inline:var(--s2) }
+.pathHead,.mode { margin:var(--s4) 0 var(--s2) }
+#keys { display:grid; gap:var(--s1); grid-template-columns:repeat(6,1fr) }
+#keys button { background:var(--well); font:550 var(--md) var(--mono); padding:0; border-radius:var(--r1) }
+#keys button[aria-pressed=true] { color:var(--primary); background:var(--tint); box-shadow:inset 0 0 0 1px var(--primary) }
+.edits { gap:var(--s1); margin:var(--s3) 0 var(--s2) }
+.edits button:not(.square) { flex:auto; padding-inline:var(--s2); font-size:var(--sm); gap:var(--s1) }
+.hint,#progressText { color:var(--muted); font-size:var(--sm); line-height:1.65 }
+.setting { display:grid; grid-template-columns:max-content 1fr auto; gap:var(--s2) var(--s3); align-items:center; margin:var(--s4) 0 }
+.setting select { grid-column:2/-1 }
+.setting input { margin:0; min-width:0; width:100%; height:var(--short); cursor:pointer; accent-color:var(--primary) }
+.setting output { font:500 var(--sm) var(--mono); text-align:right; min-width:var(--row) }
+.mode { border-top:1px solid var(--line); padding-top:var(--s4) }
+#reopen { width:100%; margin-top:var(--s4) }
+dialog { width:min(var(--popup),92vw); max-height:90dvh; overflow:auto; background:var(--surface); color:var(--text); border:none; padding:var(--s6); border-radius:var(--r3) }
+dialog::backdrop { background:var(--veil) }
+dialog>p { margin-top:var(--s3); line-height:1.7 }
+dialog p { font-size:var(--md); color:var(--muted) }
+.choice { padding-block:var(--s3); border-bottom:1px solid var(--line); gap:var(--s4) }
+.choice button { min-width:var(--column) }
+.choice p { margin-top:var(--s1) }
+.video { margin:var(--s3) 0 var(--s2) }
+.video select { flex:1 }
+.confirm { justify-content:flex-end; margin-top:var(--s4) }
+#meter { width:100%; height:var(--s2); margin:var(--s4) 0; accent-color:var(--primary) }
+@media (max-width:1060px) {
+  #desk:has(#panel:not([hidden])) { --gutter:var(--s5) }
+  #desk:has(#panel:not([hidden])) .brand :is(i,[data-en]) { display:none }
+}
+@media (max-width:940px) {
+  :root { --gutter:var(--s5); --panel:322px; --hit:36px }
+  .brand :is(i,[data-en]) { display:none }
+  #panel { --edge:var(--s4) }
+  #desk:has(#panel:not([hidden])) :is(#open,#edit,#export) [data-en] { display:none }
+  #desk:has(#panel:not([hidden])) :is(#open,#edit,#export) { width:var(--hit); padding:0 }
+}
+@media (max-width:740px) and (min-height:561px) {
+  #desk { flex-direction:column }
+  #panel { height:min(48dvh,450px); width:100%; border-radius:var(--r3) var(--r3) 0 0 }
+  #panel .panelHead { padding-block:var(--s2) }
+  #desk:has(#panel:not([hidden])) { --space:var(--s2); --bottom:var(--s2); --big:var(--heading) }
+  #desk:has(#panel:not([hidden])) .detail { display:none }
+  #desk:has(#panel:not([hidden])) .transport { margin-top:var(--s2) }
+}
+@media (max-width:640px), (max-height:560px) {
+  :root { --gutter:var(--s4); --bottom:calc(var(--s4) + env(safe-area-inset-bottom)); --space:var(--s4); --transport:40px; --icon:17px }
+  .actions,.tools { gap:var(--s1) }
+  header .brand { gap:var(--s1); font-size:var(--title) }
+  .brand [data-icon] svg { width:var(--s5); height:var(--s5) }
+  #stage :is(#open,#export,#edit) { width:var(--hit); padding:0 }
+  :is(#open,#export,#edit) [data-en], #stage i { display:none }
+  .detail { font-size:var(--xs); gap:var(--s2); letter-spacing:0 }
+  #sample { padding-right:var(--s2) }
+  .clock { font-size:var(--xs) }
+  .transport { gap:var(--s2); margin-top:var(--s3) }
+  dialog { padding:var(--s4) }
+  #title { font-size:var(--big) }
+}
+@media (max-height:560px) {
+  :root { --space:var(--s2); --bottom:var(--s2); --big:var(--heading); --transport:36px }
+  .transport { margin-top:var(--s1) }
+  .detail { margin-bottom:var(--s1) }
+  .panelHead { padding-block:var(--s2) }
+}
+@media (max-width:680px) and (max-height:560px) {
+  #panel { position:absolute; inset:0 0 0 auto; width:min(92vw,var(--panel)); box-shadow:var(--shadow) }
+}
+@media (max-width:385px) {
+  :root { --gutter:var(--s3); --hit:33px }
+  header .actions,.tools { gap:0 }
+  #sample { display:none }
+  #desk:has(#panel:not([hidden])) { --gutter:var(--s3) }
+  #panel { --edge:var(--s3) }
+}

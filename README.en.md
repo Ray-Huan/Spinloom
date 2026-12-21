@@ -1,8 +1,26 @@
 # Spinloom
 
-Turn an object on a desk into a draggable photo spin, or walk through a campus reconstructed from overlapping images. Save a textured GLB for editing or a self-contained HTML file for sharing.
+Turn a ring of photos into a moving 3D shot, or direct a fly-through of a Gaussian scan. Save the model, camera path and editor in one offline HTML file.
 
-[Create a tour](https://ray-huan.github.io/Spinloom/tour.html?lang=en) · [Explore the campus](https://ray-huan.github.io/Spinloom/campus.html?lang=en) · [Open the studio](https://ray-huan.github.io/Spinloom/?lang=en) · [Offline downloads](https://github.com/Ray-Huan/Spinloom/releases/latest) · [中文](README.md)
+[Open Splat Cinema](https://ray-huan.github.io/Spinloom/splat.html?lang=en) · [Create a tour](https://ray-huan.github.io/Spinloom/tour.html?lang=en) · [Explore the campus](https://ray-huan.github.io/Spinloom/campus.html?lang=en) · [Open the studio](https://ray-huan.github.io/Spinloom/?lang=en) · [Offline downloads](https://github.com/Ray-Huan/Spinloom/releases/latest) · [中文](README.md)
+
+[![Cape Ember, a miniature lighthouse with a five-view camera path](docs/splat.png)](https://ray-huan.github.io/Spinloom/splat.html?lang=en)
+
+Press Space to play **Cape Ember**. Double-click the lantern to move the orbit centre, zoom in, then choose **Edit path → Make orbit**. You can also [download the 14-second 1080p film](https://github.com/Ray-Huan/Spinloom/releases/download/v0.2.0/Cape-Ember.mp4).
+
+## Direct a shot
+
+1. **Starting with photos?** Build a model in the [studio](https://ray-huan.github.io/Spinloom/?lang=en) and choose **Export → Splat Cinema**. Open the downloaded HTML to edit the orbit. The studio samples oriented splats on the textured mesh. They inherit the limitations of silhouette reconstruction.
+2. **Already have a scan?** Drop one `.splat` or `.ply` into [Splat Cinema](https://ray-huan.github.io/Spinloom/splat.html?lang=en). Change the up axis if needed. Right-drag to pan, pinch to zoom or double-click to move the pivot.
+3. Frame a view, then insert it after the selected key or update the key in place. Reorder up to 24 views, set the field of view and defocus, and choose a duration of 2–60 seconds. Check framing in landscape, portrait or square. Loop connects the final view to the first.
+
+Export editable **HTML**, a clean **PNG** or a fixed-colour **.splat** model. Silent movies render one frame at a time at 24 fps. The editor uses H.264 in MP4 when supported and can also encode WebM. Without a compatible encoder, stills and offline HTML remain available. Work stays in the current tab until you export it.
+
+The editor needs WebGL 2 and a Web Worker. It accepts 32-byte `.splat` records, binary little-endian 3DGS PLY (spherical harmonic degrees 0–3), SuperSplat compressed PLY and RGB point PLY. The input limit is one million points and 384 MiB, subject to available memory and texture limits. HTML keeps quantized view-dependent colour. RGB clouds use estimated radii. Convert ASCII PLY files to binary before importing.
+
+Cape Ember is a [procedural miniature](scripts/make_headland.py) made of 182,760 splats. A separate backdrop renders the sky, sea and reflections and is off by default for imports. The viewer accepts trained Gaussian models. The photo studio does not train a neural scene.
+
+## Walk through a miniature campus
 
 [![The library and observatory reconstructed from rendered images](docs/campus.png)](https://ray-huan.github.io/Spinloom/campus.html?lang=en)
 
@@ -27,6 +45,8 @@ Import stitched 2:1 panoramas up to 8192 × 4096. Center a doorway, choose a des
 
 Photo spin supports 2–72 views and preserves the appearance of reflective objects. The mesh tool needs 4–72 views. It intersects silhouette volumes, extracts a surface, then projects photos onto it. Hidden recesses, fine relief and the underside can be inaccurate. The fit score measures the overlap of projected and input masks. A calibrated sequence can include its Middlebury camera file.
 
+If a handle or thin column breaks, inspect the weakest silhouette and repair missing foreground. In **Advanced**, try **Relax the most restrictive view at each point**. Rebuild and check the sides. A low colour tolerance can leave parts of the background attached.
+
 The studio processes images in the browser. No account, API key or upload is required. Use a modern browser with Web Workers, OffscreenCanvas and WebGL. Exported HTML contains visible image data. Inspect it before sharing.
 
 ## Reconstruct a building
@@ -49,7 +69,7 @@ Each connected component has an arbitrary scale. The command selects the largest
 
 ## Rebuild and test
 
-Open `docs/index.html` or `docs/campus.html` locally for a ready-to-use version. `npm run check` builds the studio and viewer templates and runs the Node tests. To regenerate the campus, run the following from the repository root. The first two commands need Blender 4.5's `bpy` module. Use a separate Python environment for rendering if needed.
+Open `docs/splat.html`, `docs/index.html`, `docs/tour.html` or `docs/campus.html` locally for a ready-to-use version. `npm run check` builds the studio and viewer templates and runs the Node tests. To regenerate the campus, run the following from the repository root. The first two commands need Blender 4.5's `bpy` module. Use a separate Python environment for rendering if needed.
 
 ```sh
 python scripts/render_campus.py out/renders library
@@ -63,12 +83,16 @@ Test camera alignment, packaging, downloads, keyboard input and narrow screens w
 
 ```sh
 python tests/test_scene.py
-python -m pip install playwright
+python -m pip install playwright av numpy
 python -m playwright install chromium
 python tests/browser.py
+python tests/splat.py
+python tests/tour.py
 python tests/campus.py docs/campus.html
 ```
 
+To exercise the encoders installed with Chrome, run `python tests/splat.py --channel chrome`. Regenerate the original lighthouse with `python scripts/make_headland.py out/headland.splat` using NumPy and SciPy.
+
 ## License
 
-The code and original examples are available under the [MIT License](LICENSE). The scene viewer includes [Three.js](https://github.com/mrdoob/three.js) with its license embedded in the HTML. Install COLMAP separately. Check the rights for any source imagery and derivative models you plan to publish.
+The code and original examples are available under the [MIT License](LICENSE). The scene viewer includes [Three.js](https://github.com/mrdoob/three.js) with its license embedded in the HTML. Movie encoding uses [Mediabunny](https://github.com/Vanilagy/mediabunny) (MPL-2.0). The relevant HTML files include its licence and a link to the exact source package. Install COLMAP separately. Check the rights for any source imagery and derivative models you plan to publish.

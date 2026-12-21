@@ -1,8 +1,8 @@
 {
   "name": "spinloom",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Build offline photo spins, textured GLBs and interactive campus scenes from multiple views.",
+  "description": "Create offline photo spins, textured meshes, panorama tours and cinematic Gaussian splat fly-throughs.",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -16,6 +16,7 @@
   "devDependencies": {
     "esbuild": "0.28.2",
     "gltf-validator": "2.0.0-dev.3.10",
+    "mediabunny": "1.66.8",
     "three": "0.187.0"
   }
 }

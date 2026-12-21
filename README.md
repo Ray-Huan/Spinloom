@@ -1,8 +1,26 @@
 # Spinloom
 
-用一圈照片做能旋转的商品展示，用多角度建筑照片做能走进去的校园。作品可以导出为单个 HTML 文件，下载后断网也能打开。
+用环拍照片制作可以自由旋转的三维网页，给镜头安排一条路线，再导出短片。模型、运镜和编辑器都能装进同一个 HTML，断网也能打开。
 
-[制作全景漫游](https://ray-huan.github.io/Spinloom/tour.html) · [逛微缩校园](https://ray-huan.github.io/Spinloom/campus.html) · [打开照片工作台](https://ray-huan.github.io/Spinloom/) · [下载离线版](https://github.com/Ray-Huan/Spinloom/releases/latest) · [English](README.en.md)
+[打开高斯运镜台](https://ray-huan.github.io/Spinloom/splat.html) · [制作全景漫游](https://ray-huan.github.io/Spinloom/tour.html) · [逛微缩校园](https://ray-huan.github.io/Spinloom/campus.html) · [打开照片工作台](https://ray-huan.github.io/Spinloom/) · [下载离线版](https://github.com/Ray-Huan/Spinloom/releases/latest) · [English](README.en.md)
+
+[![余晖海岬的灯塔、栈桥和帆船，点击进入高斯运镜台](docs/splat.png)](https://ray-huan.github.io/Spinloom/splat.html)
+
+打开「余晖海岬」后按空格，镜头会从海面推向灯塔。想绕着塔顶飞一圈，双击灯室，把滚轮向前推，再选「编辑运镜 → 生成环绕」。也可以直接[下载 14 秒的 1080p 样片](https://github.com/Ray-Huan/Spinloom/releases/download/v0.2.0/Cape-Ember.mp4)。
+
+## 从照片或扫描开始
+
+- **只有照片时**，在[照片工作台](https://ray-huan.github.io/Spinloom/)生成三维模型，选「导出 → 运镜工程」。打开下载的 HTML，就有一圈可改的镜头。工作台从贴图网格表面采样出定向高斯点，形状精度受原轮廓模型限制。
+- **已有模型时**，把 `.splat` 或 `.ply` 拖进[高斯运镜台](https://ray-huan.github.io/Spinloom/splat.html)。若物体倒置，在「场景」里改向上轴。用右键拖动平移，双指平移或缩放，双击物体改变焦点。
+- **自己排镜头时**，取景后插入机位，或选中编号再更新构图。可调整顺序、视野、景深和总时长，最多 24 个机位、2 至 60 秒。选横屏、竖屏或方形检查画幅。循环播放会自动把末尾接回起点。
+
+导出 **HTML** 可继续编辑，**PNG** 保存无界面的画面，**.splat** 只保留固定颜色的模型。短片以每秒 24 帧渲染，不含音轨。浏览器支持 H.264 编码时优先输出 MP4，否则会尝试 WebM。没有可用编码器时仍能保存网页和图片。场景和编辑不会自动上传或跨标签页保存。
+
+运镜台需要 WebGL 2 和 Web Worker。支持 32 字节记录的 `.splat`、小端二进制 3DGS PLY（零至三阶球谐）、SuperSplat 压缩 PLY 和 RGB 点云 PLY。上限为 100 万点、384 MiB，实际容量还受设备内存和纹理尺寸限制。网页保留量化后的球谐颜色。普通点云用估算半径预览。ASCII PLY 需先转换。
+
+「余晖海岬」是[程序生成的微缩场景](scripts/make_headland.py)，含 182,760 个高斯点。海面、倒影和天空由独立背景绘制，导入其他场景时默认关闭。浏览器可以查看训练好的 3DGS，照片工作台本身不执行神经场训练。
+
+## 走进一座微缩校园
 
 [![微缩校园中的钟楼图书馆和天文台，点击打开交互场景](docs/campus.png)](https://ray-huan.github.io/Spinloom/campus.html)
 
@@ -14,9 +32,10 @@
 
 | 你手里的素材 | 从哪里开始 | 可以得到什么 |
 | --- | --- | --- |
+| 高斯模型或彩色 PLY 点云 | [高斯运镜台](https://ray-huan.github.io/Spinloom/splat.html) | 可编辑网页、短片、截图、固定颜色模型 |
 | 已拼接的 2∶1 球面全景图 | [全景编辑器](https://ray-huan.github.io/Spinloom/tour.html) | 带跳转热点的离线漫游页 |
 | 2 至 72 张有序照片 | 浏览器工作台 | 可拖动或自动播放的照片环视页 |
-| 4 至 72 张等角度环拍照片，或一段完整旋转视频 | 浏览器工作台 | 贴图网格、GLB、离线三维展示页 |
+| 4 至 72 张等角度环拍照片，或一段完整旋转视频 | 浏览器工作台 | 贴图网格、GLB、离线三维展示页、运镜工程 |
 | 走动拍摄的楼体照片，画面之间有重叠 | [本地实景重建](scene/README.md) | 机位、点云、贴图网格和可组合的三维场景 |
 
 ## 把几个房间连成一次漫游
@@ -38,6 +57,8 @@
 
 轮廓建模把各个方向上可能属于物体的区域相交，再从照片投射纹理。它很适合外形清楚的摆件。看不到的凹槽、透明部件和底面可能失真。页面上的重合率只衡量投影轮廓与抠图的一致程度。反光物体可以直接分享照片环视页。
 
+细柱或把手被切断时，先点「轮廓重合」找出偏差最大的照片，补回误删的前景。也可以在「高级」里勾选「允许每个位置有一个视角略微偏移」，重新生成并从侧面检查。容差太低时，背景也可能被保留。
+
 ## 用自己的建筑照片
 
 同一栋楼的照片要有视差和重叠。先按 [实景流程](scene/README.md) 安装 COLMAP 4.2.1 与 Python 依赖。以下命令从不同的输出目录分别做稀疏检查和完整重建。
@@ -54,22 +75,24 @@ python scene/reconstruct.py photos/library out/library --lang zh
 
 ## 本地开发
 
-直接打开 [docs/index.html](docs/index.html) 和 [docs/campus.html](docs/campus.html) 可体验已构建版本。开发使用 Node.js 20 或更高版本。
+可以直接打开 [运镜台](docs/splat.html)、[工作台](docs/index.html)、[全景编辑器](docs/tour.html) 和 [微缩校园](docs/campus.html) 的离线文件。开发使用 Node.js 20 或更高版本。
 
 ```sh
 npm ci
 npm run check
 python tests/test_scene.py
-python -m pip install playwright
+python -m pip install playwright av numpy
 python -m playwright install chromium
 python tests/browser.py
+python tests/splat.py
+python tests/tour.py
 python tests/campus.py docs/campus.html
 ```
 
-`npm run check` 重建工作台、播放器与场景模板，然后运行几何和交互逻辑测试。实景测试需要 `scene/requirements.txt`。已发布的微缩校园单独生成，步骤见 [重做微缩校园](scene/README.md#重做微缩校园)。原始相机样例由 [Blender 脚本](scripts/render_sample.py) 生成。
+`npm run check` 重建工作台、运镜台、全景编辑器、播放器与场景模板，然后运行几何和交互逻辑测试。安装 Chrome 后还可以执行 `python tests/splat.py --channel chrome` 测试本机编码器。`python scripts/make_headland.py out/headland.splat` 使用 NumPy 和 SciPy 重做灯塔模型。实景测试需要 `scene/requirements.txt`。已发布的微缩校园单独生成，步骤见 [重做微缩校园](scene/README.md#重做微缩校园)。原始相机样例由 [Blender 脚本](scripts/render_sample.py) 生成。
 
 工作台源码位于 [src](src)，几何内核在 [src/core](src/core)，建筑处理与场景打包在 [scene](scene)。实际照片、工作目录和中间文件请保存在仓库外或已忽略的 `out/` 下。
 
 ## 许可
 
-本仓库代码与原创样例使用 [MIT 许可](LICENSE)。场景查看器包含 [Three.js](https://github.com/mrdoob/three.js)，其许可文本随生成的 HTML 一同保留。[COLMAP](https://colmap.github.io/) 需要单独安装。导出文件可能包含可识别的环境、贴图和参考图，分享前请检查内容及素材授权。
+本仓库代码与原创样例使用 [MIT 许可](LICENSE)。场景查看器包含 [Three.js](https://github.com/mrdoob/three.js)，其许可文本随生成的 HTML 一同保留。视频封装使用 [Mediabunny](https://github.com/Vanilagy/mediabunny)（MPL-2.0），相关 HTML 包含许可和对应版本的源码链接。[COLMAP](https://colmap.github.io/) 需要单独安装。导出文件可能包含可识别的环境、贴图和参考图，分享前请检查内容及素材授权。

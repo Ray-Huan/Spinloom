@@ -121,7 +121,7 @@ def run(browser, out):
     assert '潮汐展馆' not in text and base64.b64encode(image('window')).decode() not in text
     print('Atomic batch, edits, metadata, removal, undo and offline HTML',flush=True)
     viewer=context.new_page()
-    viewer.goto(saved.as_uri())
+    viewer.goto(saved.resolve().as_uri())
     expect(viewer.locator('#name')).to_have_text('地点 2')
     expect(viewer.locator('#edit')).to_be_hidden()
     viewer.locator('#next').click()

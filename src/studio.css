@@ -18,10 +18,10 @@ button.wide { width:100%; margin-top:var(--s5); height:var(--major) }
 .brand .split { margin-inline:var(--s2) }
 .topbar nav { gap:var(--s1) }
 .topbar nav .split { margin-inline:var(--s2) }
-:is(.campus,.tour) { font-size:var(--md); font-weight:550; text-underline-offset:var(--s1) }
-nav :is(.campus,.tour) { padding:var(--s2) var(--s3); text-decoration:none; border-radius:var(--r2) }
-nav :is(.campus,.tour):hover { background:var(--tint) }
-dialog :is(.campus,.tour) { display:block; width:fit-content; margin-bottom:var(--s3) }
+:is(.campus,.tour,.splat) { font-size:var(--md); font-weight:550; text-underline-offset:var(--s1) }
+nav :is(.campus,.tour,.splat) { padding:var(--s2) var(--s3); text-decoration:none; border-radius:var(--r2) }
+nav :is(.campus,.tour,.splat):hover { background:var(--tint) }
+dialog :is(.campus,.tour,.splat) { display:block; width:fit-content; margin-bottom:var(--s3) }
 #language { min-width:var(--hit); padding:0 var(--s2); font-size:var(--sm); font-weight:650 }
 .layout { display:grid; grid-template-columns:minmax(0,1fr) var(--aside); gap:var(--gap); padding:var(--gap) var(--inset); max-width:var(--page); margin:0 auto; min-height:calc(100dvh - var(--bar)) }
 .panel { border:1px solid var(--line); border-radius:var(--r3); background:var(--surface) }
@@ -132,8 +132,21 @@ dialog .muted { margin-top:var(--s2) }
   .action { grid-row:3; grid-column:1 }
   #hint { display:block }
 }
+@media (min-width:701px) and (max-width:950px) {
+  .topbar nav { gap:0 }
+  .topbar :is(a,button) { padding-inline:var(--s2); font-size:var(--sm) }
+  .topbar .split { margin-inline:var(--s1) }
+}
+@media (min-width:701px) and (max-width:810px) {
+  .topbar { --inset:var(--s3); gap:var(--s1); white-space:nowrap }
+  .topbar .brand { font-size:var(--title); gap:var(--s1) }
+  .topbar .brand [data-en] { font-size:var(--sm) }
+  .topbar nav :is(a,button) { padding-inline:var(--s1) }
+  .topbar nav #export { padding-inline:var(--s2) }
+  .topbar nav .split { margin-inline:var(--s1) }
+}
 @media (max-width:700px) {
-  nav :is(.campus,.tour) { display:none }
+  nav :is(.campus,.tour,.splat) { display:none }
   :root { --bar:52px; --pad:var(--s3); --inset:var(--s3); --thumb:63px; --drop:64px; --hit:34px; --r3:11px; --major:42px }
   .brand { font-size:var(--title); gap:var(--s1) }
   .brand .mark { width:var(--unit); height:var(--unit) }
