@@ -152,7 +152,7 @@ export function openRefinement(model, frames, options, index, orbitPage) {
 
   function publish(watch) {
     try {
-      const blob = orbitPage(decodeScene(model.refined.ply,'ply'))
+      const blob = orbitPage(decodeScene(model.refined.ply,'ply'),'-y')
       if (!watch) return save(blob,'spinloom-trained.html')
       const url = URL.createObjectURL(blob)
       window.open(url,'_blank','noopener')

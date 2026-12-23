@@ -4,11 +4,25 @@ Turn a ring of photos into a moving 3D shot, or direct a fly-through of a Gaussi
 
 [Open Splat Cinema](https://ray-huan.github.io/Spinloom/splat.html?lang=en) · [Create a tour](https://ray-huan.github.io/Spinloom/tour.html?lang=en) · [Explore the campus](https://ray-huan.github.io/Spinloom/campus.html?lang=en) · [Open the studio](https://ray-huan.github.io/Spinloom/?lang=en) · [Offline downloads](https://github.com/Ray-Huan/Spinloom/releases/latest) · [中文](README.md)
 
+## Refine splats from photos
+
+[![Compare surface sampling and the refined camera with the split view](docs/refine.png)](https://ray-huan.github.io/Spinloom/camera.html?lang=en)
+
+[Rotate the S / 01 camera](https://ray-huan.github.io/Spinloom/camera.html?lang=en) or press Space for a full turn. The studio trained this model in the browser on 24 original renders. Playback needs WebGL 2 and a Web Worker.
+
+1. Open the [studio](https://ray-huan.github.io/Spinloom/?lang=en). Try the built-in camera, or load your own photos, check the cutouts and build a mesh.
+2. Choose **Refine splats → Start training**. Quick uses 32,768 splats and Fine uses 65,536. WebGPU adjusts their positions, shapes, opacity and view-dependent colour on your device. Cancelling a new run keeps your last successful result.
+3. Drag the divider or choose **Compare to photo**. Open the result in Splat Cinema, or save an editable **HTML** project or a **PLY** with first-order spherical harmonics. Save before changing photos, rebuilding or leaving the page.
+
+Training requires a WebGPU adapter. **Export → Splat Cinema** also works without WebGPU. Orthographic captures open with parallel projection, with an option to switch to perspective in the camera editor.
+
+The split view reports the foreground mean absolute RGB error for one input view on a 0–255 scale. We also rendered 24 unseen views halfway between the training angles in Blender. At matched poses, the average error was **18.53** for direct surface sampling and **4.40** after refinement. This [comparison](tests/novel_views.py) covers fully opaque pixels in 640 × 640 views of the sample camera. It does not measure dimensional accuracy. Occlusion and camera alignment still affect reconstruction.
+
+## Direct a shot
+
 [![Cape Ember, a miniature lighthouse with a five-view camera path](docs/splat.png)](https://ray-huan.github.io/Spinloom/splat.html?lang=en)
 
 Press Space to play **Cape Ember**. Double-click the lantern to move the orbit centre, zoom in, then choose **Edit path → Make orbit**. You can also [download the 14-second 1080p film](https://github.com/Ray-Huan/Spinloom/releases/download/v0.2.0/Cape-Ember.mp4).
-
-## Direct a shot
 
 1. **Starting with photos?** Build a model in the [studio](https://ray-huan.github.io/Spinloom/?lang=en) and choose **Export → Splat Cinema**. Open the downloaded HTML to edit the orbit. The studio samples oriented splats on the textured mesh. They inherit the limitations of silhouette reconstruction.
 2. **Already have a scan?** Drop one `.splat` or `.ply` into [Splat Cinema](https://ray-huan.github.io/Spinloom/splat.html?lang=en). Change the up axis if needed. Right-drag to pan, pinch to zoom or double-click to move the pivot.
@@ -18,7 +32,7 @@ Export editable **HTML**, a clean **PNG** or a fixed-colour **.splat** model. Si
 
 The editor needs WebGL 2 and a Web Worker. It accepts 32-byte `.splat` records, binary little-endian 3DGS PLY (spherical harmonic degrees 0–3), SuperSplat compressed PLY and RGB point PLY. The input limit is one million points and 384 MiB, subject to available memory and texture limits. HTML keeps quantized view-dependent colour. RGB clouds use estimated radii. Convert ASCII PLY files to binary before importing.
 
-Cape Ember is a [procedural miniature](scripts/make_headland.py) made of 182,760 splats. A separate backdrop renders the sky, sea and reflections and is off by default for imports. The viewer accepts trained Gaussian models. The photo studio does not train a neural scene.
+Cape Ember is a [procedural miniature](scripts/make_headland.py) made of 182,760 splats. A separate backdrop renders the sky, sea and reflections and is off by default for imports.
 
 ## Walk through a miniature campus
 
@@ -92,6 +106,14 @@ python tests/campus.py docs/campus.html
 ```
 
 To exercise the encoders installed with Chrome, run `python tests/splat.py --channel chrome`. Regenerate the original lighthouse with `python scripts/make_headland.py out/headland.splat` using NumPy and SciPy.
+
+Run the training test in Chrome with WebGPU. To reproduce the camera comparison, use Python with Blender 4.5's `bpy`, NumPy, Pillow and Playwright for the last two commands.
+
+```sh
+python tests/refine.py --channel chrome
+python scripts/render_sample.py out/novel --count 48 --size 640 --samples 20
+python tests/novel_views.py out/novel
+```
 
 ## License
 

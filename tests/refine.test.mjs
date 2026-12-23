@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { project, turntable } from '../src/core/camera.mjs'
-import { initialGaussians, distribute, foregroundError, gaussianPly, projection, stride } from '../src/core/refine.mjs'
+import { initialGaussians, distribute, foregroundError, gaussianPly, projection, rotateForPly, stride } from '../src/core/refine.mjs'
 import { decodeScene } from '../src/core/splat.mjs'
 import { aim, camera, firstView, pick } from '../src/core/rail.mjs'
 import { orderFor } from '../src/refine-input.mjs'
@@ -86,6 +86,29 @@ test('PLY preserves positions, opacity, WXYZ and first-order colour by channel',
   }
   rows[8] = NaN
   assert.throws(()=>gaussianPly(rows),/numeric/)
+})
+
+test('PLY rotation carries the centre, local frame and directional colours together',() => {
+  const points = initialGaussians(records(2))
+  points.set([.12,-.7,.3])
+  points.set([.5,.5,-.5,.5],8)
+  points.set([.15,.16,.17,0,.2,.3,.4,0,-.1,.7,.6],16)
+  const original = points.slice()
+  rotateForPly(points)
+  near(points[1],.7)
+  near(points[2],-.3)
+  near(points[stride+2],-1)
+  assert.deepEqual(Array.from(points.slice(8,12)),[-.5,.5,-.5,-.5])
+  for (const offset of [0,1,2]) {
+    near(points[16+offset],original[16+offset])
+    near(points[20+offset],-original[20+offset])
+    near(points[24+offset],-original[24+offset])
+  }
+  rotateForPly(points)
+  // Negating a whole quaternion represents the same rotation.
+  for (let k=0; k<points.length; k++) {
+    near(points[k],original[k]*(k%stride>=8 && k%stride<12 ? -1 : 1))
+  }
 })
 
 test('a missing foreground pixel counts against the score even if the output is empty',() => {

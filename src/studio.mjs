@@ -484,12 +484,12 @@ window.addEventListener('drop', e => {
   if (e.dataTransfer.files.length && !document.querySelector('dialog[open]')) void accept([...e.dataTransfer.files],false)
 })
 
-function orbitPage(scene) {
+function orbitPage(scene, up='y') {
   const projection = !settings.fov && !settings.calibration ? 'orthographic' : 'perspective'
   const project = {
     title:'环拍作品', en:'Photo orbit', duration:10, loop:true,
     keys:orbit({az:view.yaw,el:view.pitch,d:3.25,fov:43,target:[0,0,0]}),
-    look:{projection,up:'y',sky:1,tide:-1,ev:0,radius:1,points:false,aperture:0}
+    look:{projection,up,sky:1,tide:-1,ev:0,radius:1,points:false,aperture:0}
   }
   return cinemaPage(SPLAT_TEMPLATE,scene,{project,lang:tr('zh','en')})
 }

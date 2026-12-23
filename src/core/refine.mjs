@@ -38,6 +38,25 @@ export function projection({m,direction}, sx, sy) {
 }
 
 const dc = .28209479177387814, first = .4886025119029199
+// The photo hull is Y-up. Splat Cinema opens standalone 3DGS files Y-down.
+// A half-turn about X preserves handedness. Rotate the ellipsoid and the
+// directional colour basis with the centre, before encoding either export.
+export function rotateForPly(points) {
+  for (let i=0; i<points.length; i+=stride) {
+    points[i+1] *= -1
+    points[i+2] *= -1
+    const w = points[i+8], x = points[i+9], y = points[i+10], z = points[i+11]
+    points[i+8] = -x
+    points[i+9] = w
+    points[i+10] = -z
+    points[i+11] = y
+    for (let j=0; j<3; j++) {
+      points[i+20+j] *= -1
+      points[i+24+j] *= -1
+    }
+  }
+}
+
 export function gaussianPly(points) {
   const n = points.length/stride
   if (!n || !Number.isInteger(n) || !points.every(Number.isFinite)) throw Error('numeric')

@@ -1,14 +1,28 @@
 # Spinloom
 
-用环拍照片制作可以自由旋转的三维网页，给镜头安排一条路线，再导出短片。模型、运镜和编辑器都能装进同一个 HTML，断网也能打开。
+拍一圈照片，在浏览器里重建物体，再给它拍一支短片。模型、镜头路线和编辑器可以存成一个 HTML，断网也能打开。
 
 [打开高斯运镜台](https://ray-huan.github.io/Spinloom/splat.html) · [制作全景漫游](https://ray-huan.github.io/Spinloom/tour.html) · [逛微缩校园](https://ray-huan.github.io/Spinloom/campus.html) · [打开照片工作台](https://ray-huan.github.io/Spinloom/) · [下载离线版](https://github.com/Ray-Huan/Spinloom/releases/latest) · [English](README.en.md)
+
+## 从照片精修高斯模型
+
+[![拖动分界线对照初始采样和高斯精修结果](docs/refine.png)](https://ray-huan.github.io/Spinloom/camera.html)
+
+[打开 S / 01 相机](https://ray-huan.github.io/Spinloom/camera.html)，拖动旋转，按空格播放一圈。这个模型由 24 张原创渲染图在浏览器内训练得到。查看成品只需支持 WebGL 2 和 Web Worker。
+
+1. 打开[照片工作台](https://ray-huan.github.io/Spinloom/)。用内置相机试跑，或导入自己的环拍照片，检查轮廓后生成三维模型。
+2. 选「高斯精修 → 开始训练」。快速模式用 32,768 个点，精细模式用 65,536 个点。浏览器会用本机 WebGPU 调整位置、形状、透明度和随视角变化的颜色。取消重训会保留上一次成功的结果。
+3. 拖动分界线对比效果，或点「对照原图」。点「打开运镜台」继续排镜头。换图、重新建模或关闭页面前，保存含运镜的 **HTML** 或带一阶球谐颜色的 **PLY**。
+
+精修需要可用的 WebGPU 适配器。设备不支持时，可直接选「导出 → 运镜工程」。正交拍摄的作品默认沿用正交投影，运镜台里可以切换为透视。
+
+界面显示的是当前输入视角的前景 RGB 平均绝对误差，色值范围 0–255。另用 Blender 在相邻照片之间渲染了 24 个未参与训练的视角。在相同机位下，直接采样和精修网页的平均误差分别为 **18.53** 和 **4.40**。这次[对照](tests/novel_views.py)只统计相机样例在 640 × 640 画面中的完全不透明前景。遮挡和机位偏差仍会影响重建，误差值不能衡量物体的实际尺寸。
+
+## 给场景排镜头
 
 [![余晖海岬的灯塔、栈桥和帆船，点击进入高斯运镜台](docs/splat.png)](https://ray-huan.github.io/Spinloom/splat.html)
 
 打开「余晖海岬」后按空格，镜头会从海面推向灯塔。想绕着塔顶飞一圈，双击灯室，把滚轮向前推，再选「编辑运镜 → 生成环绕」。也可以直接[下载 14 秒的 1080p 样片](https://github.com/Ray-Huan/Spinloom/releases/download/v0.2.0/Cape-Ember.mp4)。
-
-## 从照片或扫描开始
 
 - **只有照片时**，在[照片工作台](https://ray-huan.github.io/Spinloom/)生成三维模型，选「导出 → 运镜工程」。打开下载的 HTML，就有一圈可改的镜头。工作台从贴图网格表面采样出定向高斯点，形状精度受原轮廓模型限制。
 - **已有模型时**，把 `.splat` 或 `.ply` 拖进[高斯运镜台](https://ray-huan.github.io/Spinloom/splat.html)。若物体倒置，在「场景」里改向上轴。用右键拖动平移，双指平移或缩放，双击物体改变焦点。
@@ -18,7 +32,7 @@
 
 运镜台需要 WebGL 2 和 Web Worker。支持 32 字节记录的 `.splat`、小端二进制 3DGS PLY（零至三阶球谐）、SuperSplat 压缩 PLY 和 RGB 点云 PLY。上限为 100 万点、384 MiB，实际容量还受设备内存和纹理尺寸限制。网页保留量化后的球谐颜色。普通点云用估算半径预览。ASCII PLY 需先转换。
 
-「余晖海岬」是[程序生成的微缩场景](scripts/make_headland.py)，含 182,760 个高斯点。海面、倒影和天空由独立背景绘制，导入其他场景时默认关闭。浏览器可以查看训练好的 3DGS，照片工作台本身不执行神经场训练。
+「余晖海岬」是[程序生成的微缩场景](scripts/make_headland.py)，含 182,760 个高斯点。海面、倒影和天空由独立背景绘制，导入其他场景时默认关闭。
 
 ## 走进一座微缩校园
 
@@ -35,7 +49,7 @@
 | 高斯模型或彩色 PLY 点云 | [高斯运镜台](https://ray-huan.github.io/Spinloom/splat.html) | 可编辑网页、短片、截图、固定颜色模型 |
 | 已拼接的 2∶1 球面全景图 | [全景编辑器](https://ray-huan.github.io/Spinloom/tour.html) | 带跳转热点的离线漫游页 |
 | 2 至 72 张有序照片 | 浏览器工作台 | 可拖动或自动播放的照片环视页 |
-| 4 至 72 张等角度环拍照片，或一段完整旋转视频 | 浏览器工作台 | 贴图网格、GLB、离线三维展示页、运镜工程 |
+| 4 至 72 张等角度环拍照片，或一段完整旋转视频 | 浏览器工作台 | 贴图网格、GLB、离线三维展示页、运镜工程、精修 PLY |
 | 走动拍摄的楼体照片，画面之间有重叠 | [本地实景重建](scene/README.md) | 机位、点云、贴图网格和可组合的三维场景 |
 
 ## 把几个房间连成一次漫游
@@ -92,6 +106,14 @@ python tests/campus.py docs/campus.html
 `npm run check` 重建工作台、运镜台、全景编辑器、播放器与场景模板，然后运行几何和交互逻辑测试。安装 Chrome 后还可以执行 `python tests/splat.py --channel chrome` 测试本机编码器。`python scripts/make_headland.py out/headland.splat` 使用 NumPy 和 SciPy 重做灯塔模型。实景测试需要 `scene/requirements.txt`。已发布的微缩校园单独生成，步骤见 [重做微缩校园](scene/README.md#重做微缩校园)。原始相机样例由 [Blender 脚本](scripts/render_sample.py) 生成。
 
 工作台源码位于 [src](src)，几何内核在 [src/core](src/core)，建筑处理与场景打包在 [scene](scene)。实际照片、工作目录和中间文件请保存在仓库外或已忽略的 `out/` 下。
+
+在支持 WebGPU 的 Chrome 中验收精修，并用安装了 Blender 4.5 `bpy`、NumPy、Pillow 和 Playwright 的 Python 环境复现新视角对照。后两条命令只用于验证样例。
+
+```sh
+python tests/refine.py --channel chrome
+python scripts/render_sample.py out/novel --count 48 --size 640 --samples 20
+python tests/novel_views.py out/novel
+```
 
 ## 许可
 

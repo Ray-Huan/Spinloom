@@ -122,6 +122,7 @@ def test(browser,out):
     assert len(base64.b64decode(meta['sh']))==65536*16
     assert len(base64.b64decode(meta['base']))==65536*32
     assert meta['project']['look']['projection']=='orthographic'
+    assert meta['project']['look']['up']=='-y'
     for forbidden in [b'ring-01.webp','余晖海岬'.encode(),b'data:image/webp']:
         assert forbidden not in raw and forbidden not in path.read_bytes()
     print('Learned first-order PLY and standalone HTML',flush=True)
@@ -150,6 +151,14 @@ def test(browser,out):
     expect(tab.locator('#loading')).to_be_hidden(timeout=20000)
     expect(tab.locator('#problem')).to_be_hidden()
     expect(tab.locator('#projection')).to_have_value('orthographic')
+    tab.locator('#files').set_input_files(out/'camera.ply')
+    expect(tab.locator('#panel')).to_be_visible(timeout=15000)
+    expect(tab.locator('#up')).to_have_value('-y')
+    tab.screenshot(path=out/'reimported.png')
+    tab.click('#export')
+    imported = content(download('#html','reimported.html',tab))
+    assert imported['base']==meta['base'] and imported['sh']==meta['sh']
+    assert imported['project']['look']['up']==meta['project']['look']['up']
     tab.close()
 
     click('#startFit')

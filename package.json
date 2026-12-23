@@ -1,8 +1,8 @@
 {
   "name": "spinloom",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Create offline photo spins, textured meshes, panorama tours and cinematic Gaussian splat fly-throughs.",
+  "description": "Reconstruct photo models, refine Gaussian splats with WebGPU and export offline 3D tours and films.",
   "license": "MIT",
   "type": "module",
   "engines": {

@@ -1,4 +1,4 @@
-import { distribute, foregroundError, gaussianPly, initialGaussians, trainingPlan } from './core/refine.mjs'
+import { distribute, foregroundError, gaussianPly, initialGaussians, rotateForPly, trainingPlan } from './core/refine.mjs'
 import { sampleModel } from './photo-surface.mjs'
 import { prepareViews, orderFor } from './refine-input.mjs'
 import { optimizer } from './refine-gpu.mjs'
@@ -37,7 +37,9 @@ async function fit(device, {frames, options, glb, fine, index}) {
     shot.after = new Uint8ClampedArray(await gpu.preview(views[shot.id]))
     shot.end = foregroundError(shot.after,shot.reference)
   }
-  const ply = gaussianPly(await gpu.result())
+  const trained = await gpu.result()
+  rotateForPly(trained)
+  const ply = gaussianPly(trained)
   return {ply,shots,count,total:order.length,fine}
 }
 
