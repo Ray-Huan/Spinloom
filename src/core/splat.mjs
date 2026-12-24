@@ -13,16 +13,56 @@ for (const [alias, key] of Object.entries({
 })) scalar[alias] = scalar[key]
 
 const dc = .28209479177387814
+const maxPlyLine = 64 * 1024
+
+// A text vertex is read once, in file order. Reuse a single typed row so
+// double coordinates and float SH coefficients have the same precision as in binary PLY.
+function asciiRows(buffer, start, {fields, stride}) {
+  const bytes = new Uint8Array(buffer)
+  const decoder = new TextDecoder('latin1')
+  const row = new DataView(new ArrayBuffer(stride))
+  const columns = [...fields.values()].map(({offset,method}) => ({
+    offset, read:method, write:'set'+method.slice(3), integer:!method.startsWith('getFloat')
+  }))
+  const whole = /^[+-]?\d+$/
+  const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
+  let cursor = start
+  function next(index) {
+    const fail = () => { throw Error('vertex:'+(index+1)) }
+    let line
+    do {
+      if (cursor>=bytes.length) fail()
+      const lf = bytes.indexOf(10,cursor)
+      const end = lf<0 ? bytes.length : lf
+      const stop = bytes[end-1]===13 ? end-1 : end
+      if (stop-cursor>maxPlyLine) fail()
+      line = decoder.decode(bytes.subarray(cursor,stop)).trim()
+      cursor = end+1
+    } while (!line)
+    const words = line.split(/[ \t]+/,columns.length+1)
+    if (words.length!==columns.length) fail()
+    for (let j=0; j<columns.length; j++) {
+      const {offset,read,write,integer} = columns[j]
+      const token = words[j]
+      if (!(integer ? whole : decimal).test(token)) fail()
+      const n = Number(token)
+      row[write](offset,n,true)
+      const stored = row[read](offset,true)
+      if (!Number.isFinite(stored) || (integer && stored!==n)) fail()
+    }
+  }
+  return {row,next}
+}
 
 function tables(buffer) {
-  const header = new TextDecoder('latin1').decode(new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 65536)))
+  const header = new TextDecoder('latin1').decode(new Uint8Array(buffer, 0, Math.min(buffer.byteLength, maxPlyLine)))
   const end = /(?:^|\n)end_header[ \t]*\r?\n/.exec(header)
   if (!/^ply\r?\n/.test(header) || !end) throw Error('header')
   const parts = new Map()
-  let current, binary = false
+  let current, format
   for (const line of header.slice(0,end.index).split('\n')) {
     const [key,kind,name] = line.trim().split(/\s+/)
-    if (key === 'format') binary = kind === 'binary_little_endian' && name === '1.0'
+    if (key === 'format') format = name==='1.0' ? kind : null
     if (key === 'element') {
       // Face lists after ordinary RGB vertices are not needed for point display.
       if (parts.has('vertex') && kind!=='sh') break
@@ -38,18 +78,24 @@ function tables(buffer) {
       current.stride += size
     }
   }
-  if (!binary) throw Error('binary')
+  if (!['ascii','binary_little_endian','binary_big_endian'].includes(format)) throw Error('binary')
+  const ascii = format==='ascii'
+  const littleEndian = format!=='binary_big_endian'
   if (!parts.has('vertex')) throw Error('header')
+  if (ascii && parts.size!==1) throw Error('layout')
   let start = end.index + end[0].length
   for (const part of parts.values()) {
     const {count,stride,fields} = part
     if (!count || !stride) throw Error('header')
-    if (start + count * stride > buffer.byteLength) throw Error('truncated')
-    const view = new DataView(buffer,start,count * stride)
+    if (!ascii && start + count * stride > buffer.byteLength) throw Error('truncated')
+    const rows = ascii ? asciiRows(buffer,start,part) : null
+    const view = rows ? rows.row : new DataView(buffer,start,count * stride)
+    const step = ascii ? 0 : stride
+    part.next = rows?.next
     part.column = (key,method) => {
       const field = fields.get(key)
       if (!field || (method && field.method!==method)) throw Error('layout')
-      return row => view[field.method](row * stride + field.offset,true)
+      return row => view[field.method](row * step + field.offset,littleEndian)
     }
     start += count * stride
   }
@@ -137,7 +183,7 @@ function readPly(buffer) {
   const parsed = tables(buffer)
   if (parsed.chunk) return readChunks(parsed)
   if (parsed.rest) throw Error('layout')
-  const {count,column,fields} = parsed.vertex
+  const {count,column,fields,next} = parsed.vertex
   const xyz = ['x','y','z'].map(key => column(key))
   const gaussian = fields.has('f_dc_0') || fields.has('scale_0')
   const rgb = (gaussian ? ['f_dc_0','f_dc_1','f_dc_2'] : ['red','green','blue']).map(key => column(key))
@@ -153,6 +199,7 @@ function readPly(buffer) {
   const coeffs = Array.from({length:extras}, (_, i) => column('f_rest_' + i))
   const n = terms - 1
   for (let i = 0; i < count; i++) {
+    next?.(i)
     const p = 32 * i, f = 8 * i
     for (let j = 0; j < 3; j++) {
       floats[f + j] = xyz[j](i)
