@@ -1,6 +1,6 @@
 {
   "name": "spinloom",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Reconstruct photo models, refine Gaussian splats with WebGPU and export offline 3D tours and films.",
   "license": "MIT",

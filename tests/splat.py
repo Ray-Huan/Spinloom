@@ -40,6 +40,16 @@ def ply(gaussian):
     return bytes(raw)
 
 
+def reencode_ply(raw, fields, encoding):
+    header, body = raw.split(b'end_header\n', 1)
+    header = header.replace(b'binary_little_endian', encoding) + b'end_header\n'
+    records = struct.iter_unpack('<'+fields, body)
+    if encoding == b'ascii':
+        return header + b'\n'.join(' '.join(map(str, point)).encode() for point in records)
+    assert encoding == b'binary_big_endian'
+    return header + b''.join(struct.pack('>'+fields,*point) for point in records)
+
+
 def content(path):
     string = path.read_text(encoding='utf8')
     assert 'metadata-canary' not in string and 'source-label' not in string
@@ -226,7 +236,36 @@ def run(browser, out):
         reopened.close()
     print('Saved projects, labels, SH, metadata and failed imports',flush=True)
 
-    upload('rgb.ply',ply(False))
+    upload('source-label.PLY',reencode_ply(ply(True),'59f',b'ascii'))
+    expect(loc('#modelInfo')).to_contain_text('SH degree 3')
+    click('#export')
+    text_model = content(grab('#html','text-cloud.html'))
+    for key in ['base','sh','terms','frame']:
+        assert text_model[key]==m[key],key
+    rgb = ply(False)
+    upload('rgb-big.ply',reencode_ply(rgb,'3f3B',b'binary_big_endian'))
+    expect(loc('#detail')).to_have_text('256 RGB points')
+    click('#export')
+    big = content(grab('#html','rgb-big.html'))
+    text_rgb = reencode_ply(rgb,'3f3B',b'ascii')
+    upload('rgb-text.ply',text_rgb)
+    click('#export')
+    assert content(grab('#html','rgb-text.html'))==big
+    click('#orbit')
+    invalid = text_rgb.rsplit(b'\n',1)[0]+b'\n0 1 2 0 256 5'
+    loc('#files').set_input_files({'name':'broken.ply','mimeType':'application/octet-stream','buffer':invalid})
+    click('#confirm')
+    ready()
+    expect(loc('#toast')).to_contain_text('vertex 256')
+    expect(loc('#keys button')).to_have_count(4)
+    shot('text-error')
+    click('#export')
+    retained = content(grab('#html','retained.html'))
+    assert retained['base']==big['base'] and len(retained['project']['keys'])==4
+    upload('rgb.ply',rgb)
+    click('#export')
+    assert content(grab('#html','rgb-little.html'))==big
+    print('ASCII, little- and big-endian PLY, vertex errors and retained edits',flush=True)
     expect(loc('#detail')).to_contain_text('RGB points')
     expect(loc('#points')).to_have_attribute('aria-pressed','true')
     loc('#up').select_option('x')
