@@ -15,12 +15,20 @@ function pack(lines, ...chunks) {
   const bytes = Buffer.concat([Buffer.from(header), ...chunks])
   return bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length)
 }
-function single(overrides = {}) {
-  const fields = {
+function textPly(lines, rows, format = 'ascii 1.0') {
+  return new TextEncoder().encode(['ply','format '+format,...lines,'end_header',...rows].join('\r\n')).buffer
+}
+
+function gaussianFields(overrides = {}) {
+  return {
     rot_3:0, f_dc_2:-.7, opacity:0, z:3, nx:1, scale_0:Math.log(2), f_dc_0:1, y:-2,
     rot_2:1, f_dc_1:0, scale_2:0, rot_1:0, scale_1:-1, rot_0:1, x:1,
     ...overrides
   }
+}
+
+function single(overrides) {
+  const fields = gaussianFields(overrides)
   return pack(['element vertex 1',...Object.keys(fields).map(name=>'property float '+name)],
     Buffer.from(new Float32Array(Object.values(fields)).buffer))
 }
@@ -68,6 +76,59 @@ test('RGB cloud imports a COLMAP-style PLY without reading face lists as vertice
   assert.deepEqual(m.frame.center,[0,7.5,0])
 })
 
+const rgbFields = ['property float x','property float y','property float z',
+  'property uchar red','property uchar green','property uchar blue']
+
+test('ASCII PLY respects header order, CRLF, scientific notation and trailing faces', () => {
+  const ply = textPly(['comment scan','element vertex 3','property uint8 blue','property double y',
+    'property float32 z','property uchar red','property int16 label','property float x',
+    'property uchar green','element face 1','property list uchar int vertex_indices'],
+    ['  80  -.5\t-3.0E+0  +12  -32768  1e-1    4   ','','30 1. 2 255 32767 .75 95',
+      '5 2 4 71 0 4 22','3 0 1 2'])
+  const raw = Buffer.alloc(45)
+  const points = [[.1,-.5,-3,12,4,80],[.75,1,2,255,95,30],[4,2,4,71,22,5]]
+  for (const [i,p] of points.entries()) {
+    for (let j=0;j<3;j++) raw.writeFloatLE(p[j],15*i+4*j)
+    raw.set(p.slice(3),15*i+12)
+  }
+  const binary = pack(['element vertex 3',...rgbFields],raw)
+  assert.deepEqual(decodeScene(ply,'ply'),decodeScene(binary,'ply'))
+})
+
+test('ASCII and both binary byte orders preserve rotation, opacity and SH at every degree', () => {
+  for (const n of [0,3,8,15]) {
+    const fields = gaussianFields()
+    for (let j=0;j<3*n;j++) fields['f_rest_'+j] = Math.sin(j)*1.5
+    const columns = Object.keys(fields).map(name=>'property float '+name)
+    const ascii = textPly(['element vertex 1',...columns],[Object.values(fields).join(' ')])
+    const header = textPly(['element vertex 1',...columns],[''],'binary_big_endian 1.0')
+    const big = new ArrayBuffer(header.byteLength+columns.length*4)
+    new Uint8Array(big).set(new Uint8Array(header))
+    const view = new DataView(big,header.byteLength)
+    Object.values(fields).forEach((v,j)=>view.setFloat32(4*j,v,false))
+    const little = decodeScene(single(fields),'ply')
+    assert.deepEqual(decodeScene(ascii,'ply'),little)
+    assert.deepEqual(decodeScene(big,'ply'),little)
+    assert.throws(()=>decodeScene(big.slice(0,-1),'ply'),/truncated/)
+  }
+})
+
+test('ASCII rejects incomplete rows, invalid numbers and type overflow at the offending vertex', () => {
+  const header = ['element vertex 2',...rgbFields]
+  const good = '0 0 0 12 34 56'
+  for (const line of ['', '0 1 2 3 4','0 1 2 3 4 5 6','1e400 0 1 3 4 5','1e39 0 0 4 5 6',
+    'NaN 0 0 1 2 3','0x01 0 0 1 2 3','0 0 0 1.2 2 3','0 0 0 256 1 2','0 0 0 -1 1 2',
+    '0 0 0 1 1 2x',' '.repeat(65537)+good]) {
+    assert.throws(()=>decodeScene(textPly(header,[good,line]),'ply'),/^Error: vertex:2$/)
+  }
+  assert.throws(()=>decodeScene(textPly(header,['0 1 2',good,good]),'ply'),/vertex:1/)
+  assert.throws(()=>decodeScene(textPly(['element vertex '+(maxSplats+1),...rgbFields],[good]),'ply'),/limit/)
+  assert.throws(()=>decodeScene(textPly(['element vertex 1','property list uchar float samples'],[good]),'ply'),/layout/)
+  for (const version of ['ascii 2.0','binary_big_endian 2.0','something_else 1.0']) {
+    assert.throws(()=>decodeScene(textPly(header,[good,good],version),'ply'),/binary/)
+  }
+})
+
 function compressed(count, colored, sh) {
   const chunks = Math.ceil(count/256)
   const names = ['min_x','min_y','min_z','max_x','max_y','max_z',
@@ -109,7 +170,7 @@ test('SuperSplat chunk boundaries, optional RGB extents, largest quaternion comp
 
 test('bad headers, over-limit counts, NaNs, invalid splats and partial SH fail before display', () => {
   assert.throws(()=>decodeScene(new ArrayBuffer(0),'ply'),/header/)
-  assert.throws(()=>decodeScene(new TextEncoder().encode('ply\nformat ascii 1.0\nelement vertex 1\nend_header\n').buffer,'ply'),/binary/)
+  assert.throws(()=>decodeScene(new TextEncoder().encode('ply\nformat ascii 1.0\nelement vertex 1\nend_header\n').buffer,'ply'),/header/)
   assert.throws(()=>decodeScene(pack(['element vertex '+(maxSplats+1),'property float x']),'ply'),/limit/)
   assert.throws(()=>decodeScene(single().slice(0,-1),'ply'),/truncated/)
   assert.throws(()=>decodeScene(compressed(19,true,true).slice(0,-1),'ply'),/truncated/)
@@ -200,4 +261,19 @@ test('self-contained pages round-trip the full sample without executable titles'
   assert.equal(payload.title,title)
   assert.deepEqual(Buffer.from(payload.base,'base64'),bytes)
   assert.throws(()=>cinemaPage('',{base:new Uint8Array()},{}),/template/)
+})
+
+test('both published examples use the same player and the trained camera keeps its original framing', async () => {
+  const sample = JSON.parse(await readFile(new URL('../fixtures/camera/s-01.json',import.meta.url),'utf8'))
+  assert.equal(sample.project.look.projection,'orthographic')
+  assert.equal(sample.project.look.up,'-y')
+  assert.equal(sample.terms,4)
+  assert.equal(Buffer.from(sample.base,'base64').length,65536*32)
+  assert.equal(Buffer.from(sample.sh,'base64').length,65536*4*4)
+  const payload = /<script type="application\/json" id="splat-data">([^<]+)<\/script>/
+  const camera = await readFile(new URL('../docs/camera.html',import.meta.url),'utf8')
+  const coast = await readFile(new URL('../docs/splat.html',import.meta.url),'utf8')
+  assert.deepEqual(JSON.parse(camera.match(payload)[1]),sample)
+  assert.ok(coast.match(payload))
+  assert.equal(camera.replace(payload,''),coast.replace(payload,''))
 })

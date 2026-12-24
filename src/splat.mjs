@@ -51,11 +51,16 @@ function notice(message) {
 }
 
 function failure(code) {
+  const vertex = /^vertex:(\d+)$/.exec(code)
+  if (vertex) {
+    return tr('无法读取第 '+vertex[1]+' 个顶点。请检查该行的列数和数值。',
+      'Cannot read vertex '+vertex[1]+'. Check the column count and values on that row.')
+  }
   const reasons = {
     format:tr('请选择单个 .splat 或 .ply 文件。','Choose one .splat or .ply file.'),
     limit:tr('超过上限。请使用不超过 100 万点、384 MiB 的文件。','Use at most 1,000,000 points and 384 MiB.'),
     header:tr('无法读取 PLY 文件头。','Cannot read this PLY header.'),
-    binary:tr('请导出小端二进制 PLY，暂不支持 ASCII 格式。','Export a binary little-endian PLY. ASCII is not supported.'),
+    binary:tr('请导出 PLY 1.0 文件，可选 ASCII 或二进制。','Export PLY 1.0 in ASCII or binary format.'),
     layout:tr('需要标准高斯、SuperSplat 压缩或彩色顶点 PLY。','Use a 3DGS, SuperSplat or RGB point PLY.'),
     truncated:tr('文件为空或记录不完整，请检查文件大小。','Empty file or incomplete records. Check the file size.'),
     values:tr('坐标、半径或旋转数据无效。','Invalid position, scale or rotation.'),

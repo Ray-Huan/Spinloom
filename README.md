@@ -30,7 +30,9 @@
 
 导出 **HTML** 可继续编辑，**PNG** 保存无界面的画面，**.splat** 只保留固定颜色的模型。短片以每秒 24 帧渲染，不含音轨。浏览器支持 H.264 编码时优先输出 MP4，否则会尝试 WebM。没有可用编码器时仍能保存网页和图片。场景和编辑不会自动上传或跨标签页保存。
 
-运镜台需要 WebGL 2 和 Web Worker。支持 32 字节记录的 `.splat`、小端二进制 3DGS PLY（零至三阶球谐）、SuperSplat 压缩 PLY 和 RGB 点云 PLY。上限为 100 万点、384 MiB，实际容量还受设备内存和纹理尺寸限制。网页保留量化后的球谐颜色。普通点云用估算半径预览。ASCII PLY 需先转换。
+运镜台需要 WebGL 2 和 Web Worker。可直接打开 `.splat`（每点 32 字节）、SuperSplat 压缩 PLY，以及 ASCII、大端或小端二进制的 PLY 1.0 文件。3DGS 模型支持零至三阶球谐，导出的网页保留量化后的球谐颜色。彩色点云需要 `x y z red green blue` 六个属性，列顺序不限。预览使用估算半径，不显示网格面。
+
+每个文件最多 100 万点、384 MiB，实际容量还受设备内存和纹理尺寸限制。ASCII 文件每行一个顶点，每行最多 64 KiB。遇到列数不对或数值越界时，按提示的顶点序号从第一个数据点开始检查。导入失败会保留原场景和镜头。
 
 「余晖海岬」是[程序生成的微缩场景](scripts/make_headland.py)，含 182,760 个高斯点。海面、倒影和天空由独立背景绘制，导入其他场景时默认关闭。
 
@@ -94,8 +96,8 @@ python scene/reconstruct.py photos/library out/library --lang zh
 ```sh
 npm ci
 npm run check
+python -m pip install playwright av numpy Pillow plyfile==1.1.5
 python tests/test_scene.py
-python -m pip install playwright av numpy
 python -m playwright install chromium
 python tests/browser.py
 python tests/splat.py
@@ -103,7 +105,9 @@ python tests/tour.py
 python tests/campus.py docs/campus.html
 ```
 
-`npm run check` 重建工作台、运镜台、全景编辑器、播放器与场景模板，然后运行几何和交互逻辑测试。安装 Chrome 后还可以执行 `python tests/splat.py --channel chrome` 测试本机编码器。`python scripts/make_headland.py out/headland.splat` 使用 NumPy 和 SciPy 重做灯塔模型。实景测试需要 `scene/requirements.txt`。已发布的微缩校园单独生成，步骤见 [重做微缩校园](scene/README.md#重做微缩校园)。原始相机样例由 [Blender 脚本](scripts/render_sample.py) 生成。
+`npm run check` 重建工作台、运镜台、全景编辑器、播放器与场景模板，然后运行几何和交互逻辑测试。灯塔和相机共用运镜台，构建时从 `fixtures/camera/s-01.json` 读取训练好的模型和镜头，无需重新训练。安装 Chrome 后还可以执行 `python tests/splat.py --channel chrome` 测试本机编码器。
+
+`python scripts/make_headland.py out/headland.splat` 使用 NumPy 和 SciPy 重做灯塔模型。实景测试需要 `scene/requirements.txt`。已发布的微缩校园单独生成，步骤见 [重做微缩校园](scene/README.md#重做微缩校园)。原始相机样例由 [Blender 脚本](scripts/render_sample.py) 生成。
 
 工作台源码位于 [src](src)，几何内核在 [src/core](src/core)，建筑处理与场景打包在 [scene](scene)。实际照片、工作目录和中间文件请保存在仓库外或已忽略的 `out/` 下。
 

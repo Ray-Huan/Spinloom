@@ -30,7 +30,9 @@ Press Space to play **Cape Ember**. Double-click the lantern to move the orbit c
 
 Export editable **HTML**, a clean **PNG** or a fixed-colour **.splat** model. Silent movies render one frame at a time at 24 fps. The editor uses H.264 in MP4 when supported and can also encode WebM. Without a compatible encoder, stills and offline HTML remain available. Work stays in the current tab until you export it.
 
-The editor needs WebGL 2 and a Web Worker. It accepts 32-byte `.splat` records, binary little-endian 3DGS PLY (spherical harmonic degrees 0–3), SuperSplat compressed PLY and RGB point PLY. The input limit is one million points and 384 MiB, subject to available memory and texture limits. HTML keeps quantized view-dependent colour. RGB clouds use estimated radii. Convert ASCII PLY files to binary before importing.
+The editor needs WebGL 2 and a Web Worker. Open `.splat` files (32 bytes per point), SuperSplat compressed PLY, or PLY 1.0 in ASCII or either binary byte order. 3DGS models support spherical harmonic degrees 0–3. HTML keeps quantized view-dependent colour. RGB point clouds need `x y z red green blue` properties in any order. The viewer estimates point radii and ignores mesh faces.
+
+Files can contain up to one million points and 384 MiB, subject to available memory and texture limits. In ASCII files, use one vertex per line, up to 64 KiB per line. For invalid values or missing columns, count from the first vertex to find the reported record. A failed import keeps the previous scene and camera path.
 
 Cape Ember is a [procedural miniature](scripts/make_headland.py) made of 182,760 splats. A separate backdrop renders the sky, sea and reflections and is off by default for imports.
 
@@ -93,11 +95,11 @@ python scene/reconstruct.py out/renders/observatory out/site/observatory --max-s
 python scene/miniature.py out/renders out/site out/campus.html
 ```
 
-Test camera alignment, packaging, downloads, keyboard input and narrow screens with the Python dependencies installed.
+The lighthouse and camera share the same player. The build reads the trained model and camera path from `fixtures/camera/s-01.json` without retraining. To test camera alignment, packaging, downloads, keyboard input and narrow screens, run these commands.
 
 ```sh
+python -m pip install playwright av numpy Pillow plyfile==1.1.5
 python tests/test_scene.py
-python -m pip install playwright av numpy
 python -m playwright install chromium
 python tests/browser.py
 python tests/splat.py
