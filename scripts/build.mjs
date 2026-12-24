@@ -84,9 +84,13 @@ Source: https://registry.npmjs.org/mediabunny/-/mediabunny-${moviePackage.versio
 ${movieLicense}`
 const cinemaTemplate = (await html('splat',{SPLAT_WORKER:JSON.stringify(splatWorker)}))
   .replace('<head>', () => '<head>\n<!--\n'+notice+'\n-->')
-const cinema = cinemaTemplate.replace('/* SPLATS */', () => serialize(headlandProject))
-await writeFile('docs/splat.html',cinema)
-console.log('Splat Cinema ' + Buffer.byteLength(cinema) + ' bytes')
+// Both examples open local scans. Keep their importer in sync without retraining S / 01.
+const cameraProject = JSON.parse(await read('fixtures/camera/s-01.json'))
+for (const [name, project] of [['splat',headlandProject],['camera',cameraProject]]) {
+  const page = cinemaTemplate.replace('/* SPLATS */', () => serialize(project))
+  await writeFile('docs/'+name+'.html',page)
+  console.log(name+'.html '+Buffer.byteLength(page)+' bytes')
+}
 
 const app = await html('studio', {
   REFINE_WORKER:JSON.stringify(await bundle('refine-worker.mjs')),

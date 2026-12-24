@@ -262,3 +262,18 @@ test('self-contained pages round-trip the full sample without executable titles'
   assert.deepEqual(Buffer.from(payload.base,'base64'),bytes)
   assert.throws(()=>cinemaPage('',{base:new Uint8Array()},{}),/template/)
 })
+
+test('both published examples use the same player and the trained camera keeps its original framing', async () => {
+  const sample = JSON.parse(await readFile(new URL('../fixtures/camera/s-01.json',import.meta.url),'utf8'))
+  assert.equal(sample.project.look.projection,'orthographic')
+  assert.equal(sample.project.look.up,'-y')
+  assert.equal(sample.terms,4)
+  assert.equal(Buffer.from(sample.base,'base64').length,65536*32)
+  assert.equal(Buffer.from(sample.sh,'base64').length,65536*4*4)
+  const payload = /<script type="application\/json" id="splat-data">([^<]+)<\/script>/
+  const camera = await readFile(new URL('../docs/camera.html',import.meta.url),'utf8')
+  const coast = await readFile(new URL('../docs/splat.html',import.meta.url),'utf8')
+  assert.deepEqual(JSON.parse(camera.match(payload)[1]),sample)
+  assert.ok(coast.match(payload))
+  assert.equal(camera.replace(payload,''),coast.replace(payload,''))
+})

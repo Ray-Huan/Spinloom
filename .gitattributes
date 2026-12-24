@@ -8,3 +8,4 @@ docs/tour.html linguist-generated=true
 *.splat binary
 docs/splat.html linguist-generated=true
 docs/camera.html linguist-generated=true
+fixtures/camera/s-01.json linguist-generated=true
